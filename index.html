@@ -100,7 +100,7 @@ const DEF={settings:{base:'EGP',rates:{USD:0,EUR:0,SAR:0,AED:0,GBP:0},gold24:0,p
    - المفتاح الخاص لكل مستخدم مغلَّف بكلمة مروره (PBKDF2)
    - صلاحية الكتابة يفرضها Google Drive نفسه على ملف كل قسم
    ===================================================================== */
-const CFG0={CLIENT_ID:'',API_KEY:'',APP_ID:''}; // يعبّئها مالك النسخة قبل الرفع (انظر دليل الإعداد)
+const CFG0={CLIENT_ID:'286498947215-kncfqgu5q0njsfu6ha26hjecc8tm22vp.apps.googleusercontent.com',API_KEY:'AIzaSyBHKVGcR7PLivlninyX5gZvZa-A577Ux5U',APP_ID:'286498947215'}; // يعبّئها مالك النسخة قبل الرفع (انظر دليل الإعداد)
 function cfg(){let c={};try{c=JSON.parse(localStorage.getItem('zkm_cfg'))||{}}catch(e){}return {CLIENT_ID:CFG0.CLIENT_ID||c.CLIENT_ID||'',API_KEY:CFG0.API_KEY||c.API_KEY||'',APP_ID:CFG0.APP_ID||c.APP_ID||''}}
 const SCOPE='openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive.file';
 const SECS=['cash','gold','invest','property','receivable','liability','income','expense','settings'];
