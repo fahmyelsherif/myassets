@@ -543,7 +543,7 @@ function instCount(i){
   }
   return n;
 }
-const liabTotal=i=>(isOnce(i)&&+i.monthly>0)?+i.monthly:((i.endDate&&+i.monthly>0)?instCount(i)*(+i.monthly):(+i.total||0));
+const liabTotal=i=>isDone(i)?0:(isOnce(i)&&+i.monthly>0)?+i.monthly:((i.endDate&&+i.monthly>0)?instCount(i)*(+i.monthly):(+i.total||0));
 function liabFields(it){
   const once=isOnce(it);
   const f=[{k:'name',l:'الالتزام (قسط، قرض، دين...)',t:'text'},
@@ -652,6 +652,7 @@ function val(cat,i){
 }
 function daysTo(d){if(!d)return null;return Math.round((new Date(d+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5)}
 function dueTag(i){
+  if(isDone(i))return '<span class="tag g">✔ مسدد</span>';
   if(!i.nextDue)return '—';
   const d=daysTo(i.nextDue);
   if(d<0)return `${esc(i.nextDue)} <span class="tag r">متأخر ${-d} يوم</span>`;
@@ -714,7 +715,7 @@ function render(){
 function dash(r){
   const st=(l,v,c='')=>`<div class="card stat"><div class="l">${l}</div><div class="v ${c}">${F(v)} <small>${esc(S.settings.base)}</small></div></div>`;
   const nw=new Date(),fl=monthFlow(nw.getFullYear(),nw.getMonth()),outg=fl.expT+fl.instT;
-  const up=S.items.liability.filter(i=>i.nextDue).sort((a,b)=>a.nextDue.localeCompare(b.nextDue)).slice(0,5);
+  const up=S.items.liability.filter(i=>i.nextDue&&!isDone(i)).sort((a,b)=>a.nextDue.localeCompare(b.nextDue)).slice(0,5);
   return partialNote(SECS.filter(s=>s!=='settings'))+`<div class="grid">${st('إجمالي الأصول',r.assets,'good')}${st('إجمالي الالتزامات',r.liab,'badc')}${st('صافي الثروة',r.net,r.net>=0?'good':'badc')}${st('متوسط الأقساط شهريًا',r.monthly)}${st('إيجارات شهرية',r.rent)}${st(r.reached?'الزكاة المستحقة':'الزكاة',r.due,'good')}</div>
   <div class="grid">${st('دخل هذا الشهر',fl.incT,'good')}${st('مصروفات هذا الشهر (مع الأقساط)',outg,'badc')}${st('صافي هذا الشهر',fl.incT-outg,fl.incT-outg>=0?'good':'badc')}</div>
   <div class="grid"><div class="card"><b>توزيع الأصول</b>${Object.keys(CATS).filter(c=>c!=='liability').map(c=>{const p=r.assets?r.tot[c]/r.assets*100:0;return `<div class="line"><span>${CATS[c].icon} ${CATS[c].title}</span><span>${F(r.tot[c])} <span class="tag">${p.toFixed(0)}%</span></span></div>`}).join('')}</div>
@@ -735,7 +736,7 @@ function listView(c){
   return (c==='gold'?goldPrice():'')+`<div class="bar"><h2>${C.icon} ${C.title}</h2>${canE(c)?`<button class="btn" onclick="openForm('${c}')">+ إضافة</button>`:'<span class="tag">عرض فقط</span>'}</div>
   ${items.length?`<table><tr>${C.cols.map(x=>`<th>${x[0]}</th>`).join('')}<th>صور</th><th>زكاة؟</th><th></th></tr>
   ${items.map(i=>`<tr>${C.cols.map(x=>`<td>${x[1](i)}</td>`).join('')}<td>${thumbs(c,i)}</td><td>${c==='liability'?(i.deduct?'<span class="tag g">يُخصم</span>':'—'):(i.zakat?'<span class="tag g">نعم</span>':'<span class="tag">لا</span>')}</td>
-  <td style="white-space:nowrap">${canE(c)?`<button class="btn sec sm" onclick="openForm('${c}','${i.id}')">تعديل</button> <button class="btn del sm" onclick="delItem('${c}','${i.id}')">حذف</button>`:''}</td></tr>`).join('')}
+  <td style="white-space:nowrap">${canE(c)?`${c==='liability'&&canE('expense')?((isDone(i)?'':`<button class="btn sm" onclick="payLiab('${i.id}')">✔ تم الدفع</button> `)+((i.pays||[]).length?`<button class="btn sec sm" onclick="undoPay('${i.id}')" title="تراجع عن آخر سداد">↩</button> `:'')):''}<button class="btn sec sm" onclick="openForm('${c}','${i.id}')">تعديل</button> <button class="btn del sm" onclick="delItem('${c}','${i.id}')">حذف</button>`:''}</td></tr>`).join('')}
   <tr><td colspan="${C.cols.length+3}"><b>الإجمالي: ${F(calc().tot[c])} ${esc(S.settings.base)}</b></td></tr></table>`:'<div class="card empty">لا يوجد شيء هنا بعد. اضغط «إضافة».</div>'}`;
 }
 function zakatView(r){
@@ -840,7 +841,7 @@ function monthFlow(Y,M){
     if((e.date||'').slice(0,7)===k){const v=(+e.fx>0&&e.cur!==S.settings.base)?(+e.amount||0)*e.fx:toBase(e.amount,e.cur),c=e.cat||'أخرى';expT+=v;exp[c]=(exp[c]||0)+v}
   }
   for(const l of S.items.liability){
-    const amt=+l.monthly;if(!(amt>0)||!l.nextDue)continue;
+    const amt=+l.monthly;if(!(amt>0)||!l.nextDue||isDone(l))continue;
     const once=isOnce(l);let maxN=0;
     if(!once&&!l.endDate&&+l.total>0)maxN=Math.max(1,Math.ceil(+l.total/amt));
     const n=occInMonth(l.nextDue,once?0:ivl(l),once?'':l.endDate,Y,M,maxN);
@@ -862,6 +863,9 @@ function incomeFields(it){
   if(!once)f.push({k:'end',l:'تاريخ التوقف (اختياري — اتركه فارغًا لو مستمر)',t:'date'});
   return f;
 }
+const PAY_CAT='أقساط والتزامات (سداد)';if(!EXP_CATS.includes(PAY_CAT))EXP_CATS.push(PAY_CAT);
+const isDone=i=>!!(i.paid||i.done);
+function addMonthsKeep(ds,n,day){const [y,m,d]=ds.split('-').map(Number),D=day||d,t=m-1+n,Y=y+Math.floor(t/12),Mo=((t%12)+12)%12,dim=new Date(Y,Mo+1,0).getDate();return `${Y}-${String(Mo+1).padStart(2,'0')}-${String(Math.min(D,dim)).padStart(2,'0')}`}
 const LOCS=['القاهرة','الرياض','الإسكندرية'];
 const expBase=e=>(+e.fx>0&&e.cur!==S.settings.base)?(+e.amount||0)*e.fx:toBase(e.amount,e.cur);
 const CUR_COMMON=['USD','EUR','SAR','AED','GBP','KWD','QAR','BHD','OMR','JOD','TRY','CHF','CAD'];
@@ -881,6 +885,42 @@ function incomeView(){
   <div class="note">سجّل الراتب كدخل دوري بتاريخ أول استلام. أما البونص والساعات الإضافية فسجّلها «لمرة واحدة» بتاريخ استلامها. لو زاد الراتب، أوقف القديم بتاريخ التوقف وأضف الجديد.</div>
   ${items.length?`<table><tr><th>الاسم</th><th>النوع</th><th>التكرار</th><th>المبلغ</th><th>البداية / التاريخ</th><th>التوقف</th><th>هذا الشهر</th><th>صور</th><th></th></tr>${rows}
   <tr><td colspan="9"><b>المتوقع هذا الشهر: ${F(tot)} ${esc(S.settings.base)}</b></td></tr></table>`:'<div class="card empty">لم تسجل دخلًا بعد.</div>'}`;
+}
+function payLiab(id){
+  if(!canE('liability')||!canE('expense'))return alert('تحتاج صلاحية تعديل «الالتزامات» و«المصروفات» معًا');
+  const l=S.items.liability.find(x=>x.id===id);if(!l||isDone(l))return;
+  const def=+l.monthly>0?+l.monthly:(+l.total||'');
+  const a=prompt('المبلغ المدفوع ('+l.cur+') — '+l.name,def);if(a===null)return;
+  const amt=+a;if(!(amt>0))return alert('اكتب مبلغًا صحيحًا');
+  const t=today(),eid=newId(),snap={due:l.nextDue||'',total:l.total===undefined?null:l.total,day:l.dueDay||null};
+  S.items.expense.push({id:eid,date:t,cat:PAY_CAT,loc:window.__lloc||LOCS[0],amount:amt,cur:l.cur,note:'سداد: '+l.name,name:l.name,liab:l.id,photos:[]});
+  (l.pays=l.pays||[]).push({d:t,amt,eid,snap});
+  if(isOnce(l)){l.paid=true}
+  else{
+    const day=l.dueDay||(l.nextDue?+l.nextDue.split('-')[2]:null);
+    if(!l.endDate&&+l.total>0){l.total=Math.max(0,+l.total-amt);if(l.total<=0)l.done=true}
+    if(day)l.dueDay=day;
+    l.nextDue=addMonthsKeep(l.nextDue||t,ivl(l),day);
+    if(l.endDate&&l.nextDue>l.endDate)l.done=true;
+  }
+  save();render();
+}
+function undoPay(id){
+  if(!canE('liability')||!canE('expense'))return;
+  const l=S.items.liability.find(x=>x.id===id);if(!l||!(l.pays||[]).length)return;
+  const p=l.pays[l.pays.length-1];
+  if(!confirm('التراجع عن آخر سداد ('+F(p.amt)+' بتاريخ '+p.d+')؟ سيُحذف من المصروفات.'))return;
+  l.pays.pop();S.items.expense=S.items.expense.filter(e=>e.id!==p.eid);
+  l.nextDue=p.snap.due;if(p.snap.total===null)delete l.total;else l.total=p.snap.total;
+  if(p.snap.day)l.dueDay=p.snap.day;else delete l.dueDay;
+  l.paid=false;l.done=false;save();render();
+}
+function dueLiabCard(){
+  if(!canR('liability'))return '';
+  const L=S.items.liability.filter(l=>!isDone(l)).sort((a,b)=>(a.nextDue||'9999').localeCompare(b.nextDue||'9999'));
+  if(!L.length)return '';
+  const can=canE('liability')&&canE('expense');
+  return `<div class="card" style="margin-bottom:12px"><b>📉 الالتزامات عليّا${can?' — اضغط «تم الدفع» عند السداد':''}</b>${L.map(l=>`<div class="line" style="gap:8px;align-items:center;flex-wrap:wrap"><span>${esc(l.name)} <span class="tag">${F(+l.monthly>0?l.monthly:liabTotal(l))} ${esc(l.cur)}</span> ${dueTag(l)}</span>${can?`<button class="btn sm" onclick="payLiab('${l.id}')">✔ تم الدفع</button>`:''}</div>`).join('')}<div class="note" style="margin-top:8px">عند الضغط يُسجَّل المبلغ كمصروف اليوم، ويتحرك القسط لموعده التالي (أو يُقفل كمسدد)، ويظهر في المصروفات والإحصائيات.</div></div>`;
 }
 function quickExpense(){
   if(!canE('expense'))return;
@@ -916,6 +956,7 @@ function expenseView(){
    <div><label>سعر الصرف (اختياري)</label><input type="number" step="any" min="0" id="qe_fx" inputmode="decimal" placeholder="إلى ${b}" value="${esc(window.__lfx||'')}"></div>
    <div><label>ملاحظة (اختياري)</label><input id="qe_note"></div>
    <div><button class="btn" style="width:100%">+ إضافة</button></div></form></div>`:''}
+  ${dueLiabCard()}
   <div class="grid"><div class="card stat"><div class="l">إجمالي مصروفات الشهر</div><div class="v badc">${F(f.expT)} <small>${b}</small></div></div>
   <div class="card stat"><div class="l">عدد العمليات</div><div class="v">${list.length}</div></div>
   <div class="card stat"><div class="l">متوسط الصرف اليومي</div><div class="v">${F(f.expT/Math.max(1,days))} <small>${b}</small></div></div>
@@ -926,6 +967,7 @@ function expenseView(){
 }
 function statsView(){
   const [Y,M]=ym(selMonth),f=monthFlow(Y,M),b=esc(S.settings.base);
+  const paidL=S.items.expense.filter(e=>e.liab&&(e.date||'').slice(0,7)===selMonth).reduce((a,e)=>a+expBase(e),0);
   const inst=incInst?f.instT:0,out=f.expT+inst,net=f.incT-out,rate=f.incT>0?net/f.incT*100:null;
   const st=(l,v,c='')=>`<div class="card stat"><div class="l">${l}</div><div class="v ${c}">${F(v)} <small>${b}</small></div></div>`;
   const rowsOf=(o,tot)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const p=tot?v/tot*100:0;return `<div class="line"><span>${esc(k)}</span><span>${F(v)} <span class="tag">${p.toFixed(0)}%</span></span></div>`}).join('')||'<div class="empty">لا توجد بيانات</div>';
@@ -935,7 +977,7 @@ function statsView(){
   const act=ms.filter(x=>x.inc>0||x.out>0),avg=a=>act.length?a/act.length:0;
   return partialNote(['income','expense','liability','settings'])+`<div class="bar"><h2>📅 الإحصائيات — ${esc(monthLabel(selMonth))}</h2><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${monthNav()}<button class="btn sec noprint" onclick="window.print()">🖨 طباعة</button></div></div>
   <label class="noprint" style="color:var(--ink);margin:0 0 10px"><input type="checkbox" ${incInst?'checked':''} onchange="incInst=this.checked;render()">تضمين الأقساط المستحقة في هذا الشهر (من صفحة «الالتزامات») ضمن المصروفات</label>
-  <div class="grid">${st('الدخل',f.incT,'good')}${st('المصروفات المسجلة',f.expT,'badc')}${incInst?st('أقساط مستحقة',f.instT,'badc'):''}${st('إجمالي الصادر',out,'badc')}${st('الصافي (المتبقي)',net,net>=0?'good':'badc')}<div class="card stat"><div class="l">نسبة الادخار</div><div class="v ${rate===null?'':rate>=0?'good':'badc'}">${rate===null?'—':rate.toFixed(0)+'%'}</div></div></div>
+  <div class="grid">${st('الدخل',f.incT,'good')}${st('المصروفات المسجلة',f.expT,'badc')}${paidL?st('منها مسدد من الالتزامات',paidL,'badc'):''}${incInst?st('أقساط مستحقة',f.instT,'badc'):''}${st('إجمالي الصادر',out,'badc')}${st('الصافي (المتبقي)',net,net>=0?'good':'badc')}<div class="card stat"><div class="l">نسبة الادخار</div><div class="v ${rate===null?'':rate>=0?'good':'badc'}">${rate===null?'—':rate.toFixed(0)+'%'}</div></div></div>
   <div class="grid"><div class="card"><b>الدخل حسب النوع</b>${rowsOf(f.inc,f.incT)}</div><div class="card"><b>المصروفات حسب التصنيف</b>${rowsOf(expRows,out)}</div></div>
   <div class="card" style="margin-bottom:12px"><b>آخر 12 شهرًا</b>
    <div class="legend"><span><i style="background:var(--pri)"></i>الدخل</span><span><i style="background:var(--bad)"></i>الصادر</span></div>
@@ -1285,6 +1327,12 @@ const bioKey=()=>'zkm_bio_'+(G&&G.uid);
 function bioRec(){try{return JSON.parse(localStorage.getItem(bioKey())||'null')}catch(e){return null}}
 const bioHas=()=>bioOK()&&!!bioRec();
 const prfOf=r=>{const x=r.getClientExtensionResults&&r.getClientExtensionResults();const f=x&&x.prf&&x.prf.results&&x.prf.results.first;return f?new Uint8Array(f.buffer?f.buffer.slice(f.byteOffset,f.byteOffset+f.byteLength):f):null};
+/* مفتاح محلي غير قابل للتصدير (للأجهزة التي لا تدعم PRF): محفوظ في IndexedDB */
+function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('zkm_bio',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbPut(k,v){const d=await idbOpen();return new Promise((res,rej)=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+async function idbGet(k){const d=await idbOpen();return new Promise((res,rej)=>{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbDel(k){try{const d=await idbOpen();d.transaction('k','readwrite').objectStore('k').delete(k)}catch(e){}}
+const errTxt=e=>(e&&e.name?e.name+': ':'')+(e&&e.message?e.message:msgOf(e));
 async function bioEnable(){
   if(!V||!bioOK())return alert('هذا المتصفح أو الجهاز لا يدعم البصمة');
   const pw=await askPw('تفعيل البصمة','اكتب كلمة مرورك الحالية لتأكيد التفعيل على هذا الجهاز.',false);if(!pw)return;
@@ -1292,31 +1340,51 @@ async function bioEnable(){
     const doc=await readDoc();let pk8;
     try{pk8=await unwrapSecret(pw,doc.privWrap)}catch(e){return alert('كلمة المرور غير صحيحة')}
     const salt=rnd(32);
-    const cred=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'MyAssets'},user:{id:te.encode(G.uid),name:G.email,displayName:G.email},
+    const opts=ext=>({publicKey:{challenge:rnd(32),rp:{name:'MyAssets'},user:{id:te.encode(G.uid),name:G.email,displayName:G.email},
       pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
       authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
-      extensions:{prf:{eval:{first:salt}}},timeout:60000}});
+      extensions:ext,timeout:60000}});
+    let cred;
+    try{cred=await navigator.credentials.create(opts({prf:{eval:{first:salt}}}))}
+    catch(e){if(e&&e.name==='NotAllowedError')throw e;cred=await navigator.credentials.create(opts(undefined))}
     let prf=prfOf(cred);
-    if(!prf){
-      const x=cred.getClientExtensionResults&&cred.getClientExtensionResults();
-      if(!(x&&x.prf&&x.prf.enabled))return alert('جهازك أو متصفحك لا يدعم البصمة لهذا الغرض (يلزم Chrome حديث على أندرويد أو Safari 18 على آيفون). استمر بكلمة المرور.');
-      const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:cred.rawId}],userVerification:'required',extensions:{prf:{eval:{first:salt}}},timeout:60000}});
-      prf=prfOf(a);if(!prf)return alert('تعذّر تفعيل البصمة على هذا الجهاز');
+    const x=(cred.getClientExtensionResults&&cred.getClientExtensionResults())||{};
+    if(!prf&&x.prf&&x.prf.enabled){
+      try{const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:cred.rawId}],userVerification:'required',extensions:{prf:{eval:{first:salt}}},timeout:60000}});prf=prfOf(a)}catch(e){prf=null}
     }
-    const e=await enc(await aesImport(prf.slice(0,32),false),pk8);
-    localStorage.setItem(bioKey(),JSON.stringify({id:b64(cred.rawId),salt:b64(salt),iv:e.iv,ct:e.ct}));
-    alert('تم تفعيل الفتح بالبصمة على هذا الجهاز');render();
-  }catch(e){alert('لم يكتمل تفعيل البصمة: '+(e&&e.name==='NotAllowedError'?'تم الإلغاء':msgOf(e)))}
+    let rec;
+    if(prf){
+      const e=await enc(await aesImport(prf.slice(0,32),false),pk8);
+      rec={mode:'prf',id:b64(cred.rawId),salt:b64(salt),iv:e.iv,ct:e.ct};
+    }else{
+      /* بديل: المتصفح لا يدعم PRF. تُحمى البيانات بمفتاح محلي غير قابل للتصدير، ويُشترط التحقق بالبصمة قبل استخدامه */
+      const k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(pk8));
+      await idbPut(bioKey(),k);
+      rec={mode:'gate',id:b64(cred.rawId),iv:b64(iv),ct:b64(ct)};
+    }
+    localStorage.setItem(bioKey(),JSON.stringify(rec));
+    alert('تم تفعيل الفتح بالبصمة على هذا الجهاز'+(rec.mode==='gate'?'\n(وضع التوافق: هذا المتصفح لا يدعم الحماية الكاملة بالبصمة، فالمفتاح محفوظ على الجهاز ويُفتح بعد التحقق بالبصمة)':''));render();
+  }catch(e){alert('لم يكتمل تفعيل البصمة ('+errTxt(e)+')')}
 }
-function bioDisable(){try{localStorage.removeItem(bioKey())}catch(e){}render()}
+function bioDisable(){try{localStorage.removeItem(bioKey())}catch(e){}idbDel(bioKey());render()}
 async function bioUnlock(){
   const r=bioRec();if(!r)return;
   try{
-    const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(r.id)}],userVerification:'required',extensions:{prf:{eval:{first:unb64(r.salt)}}},timeout:60000}});
-    const prf=prfOf(a);if(!prf)return lerr('البصمة لم تُرجع مفتاحًا. ادخل بكلمة المرور.');
-    let pk8;try{pk8=await dec(await aesImport(prf.slice(0,32),false),r)}catch(e){bioDisable();return lerr('البصمة المحفوظة لم تعد صالحة. ادخل بكلمة المرور ثم فعّلها من جديد.')}
-    try{await finishUnlock(null,pk8)}catch(e){try{localStorage.removeItem(bioKey())}catch(x){}V=null;lerr('انتهت صلاحية البصمة (تغيّرت المفاتيح). ادخل بكلمة المرور ثم فعّلها من جديد.')}
-  }catch(e){lerr(e&&e.name==='NotAllowedError'?'تم إلغاء البصمة':msgOf(e))}
+    let pk8;
+    if(r.mode==='gate'){
+      await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(r.id)}],userVerification:'required',timeout:60000}});
+      const k=await idbGet(bioKey());
+      if(!k){bioDisable();return lerr('مفتاح البصمة على هذا الجهاز لم يعد موجودًا. ادخل بكلمة المرور ثم فعّلها من جديد.')}
+      try{pk8=td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(r.iv)},k,unb64(r.ct)))}catch(e){bioDisable();return lerr('البصمة المحفوظة لم تعد صالحة. ادخل بكلمة المرور ثم فعّلها من جديد.')}
+    }else{
+      const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(r.id)}],userVerification:'required',extensions:{prf:{eval:{first:unb64(r.salt)}}},timeout:60000}});
+      const prf=prfOf(a);if(!prf)return lerr('البصمة لم تُرجع مفتاحًا على هذا الجهاز. ادخل بكلمة المرور، ثم ألغِ البصمة وفعّلها من جديد.');
+      try{pk8=await dec(await aesImport(prf.slice(0,32),false),r)}catch(e){bioDisable();return lerr('البصمة المحفوظة لم تعد صالحة. ادخل بكلمة المرور ثم فعّلها من جديد.')}
+    }
+    try{await finishUnlock(null,pk8)}catch(e){bioDisable();V=null;lerr('انتهت صلاحية البصمة (تغيّرت المفاتيح). ادخل بكلمة المرور ثم فعّلها من جديد.')}
+  }catch(e){lerr(e&&e.name==='NotAllowedError'?'تم إلغاء البصمة أو لم تُقبل':'تعذّر الفتح بالبصمة ('+errTxt(e)+')')}
 }
 ['click','keydown','touchstart','mousemove'].forEach(e=>addEventListener(e,()=>{if(V)bump()},{passive:true}));
 addEventListener('beforeunload',e=>{if(V&&(V.dirty.size||V.pdirty.size||V.busy)){e.preventDefault();e.returnValue=''}});
