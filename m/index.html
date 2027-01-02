@@ -1,0 +1,1518 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f6b4f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MyAssets">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>MyAssets</title>
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#1d2b25;--mut:#68756f;--pri:#0f6b4f;--pri2:#e3f2ec;--bad:#b3261e;--bad2:#fdeceb;--warn:#8a5a00;--warn2:#fff3d6;--line:#dde4e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px}
+header{background:var(--pri);color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px}
+nav{display:flex;gap:4px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{border:0;background:none;padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit;color:var(--mut)}
+nav button.on{background:var(--pri2);color:var(--pri);font-weight:700}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.stat .l{color:var(--mut);font-size:13px}
+.stat .v{font-size:23px;font-weight:700;margin-top:4px}
+.good{color:var(--pri)}.badc{color:var(--bad)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);font-size:14px}
+th{background:#f0f4f2;color:var(--mut);font-weight:600}
+tr:last-child td{border-bottom:0}
+.btn{border:0;background:var(--pri);color:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit}
+.btn.sec{background:#fff;color:var(--pri);border:1px solid var(--pri)}
+.btn.del{background:var(--bad2);color:var(--bad)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:6px 0 12px;gap:8px;flex-wrap:wrap}
+.bar h2{margin:0;font-size:18px}
+.note{background:var(--warn2);color:var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+.ok{background:var(--pri2);color:var(--pri)}
+.bad{background:var(--bad2);color:var(--bad)}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:#eef1ef;color:var(--mut)}
+.tag.r{background:var(--bad2);color:var(--bad)}.tag.y{background:var(--warn2);color:var(--warn)}.tag.g{background:var(--pri2);color:var(--pri)}
+dialog{border:0;border-radius:14px;padding:20px;width:min(480px,94vw);box-shadow:0 10px 40px #0004}
+dialog::backdrop{background:#0006}
+label{display:block;margin:10px 0 4px;font-size:13px;color:var(--mut)}
+input,select{width:100%;padding:8px 10px;border:1px solid #c9d3ce;border-radius:8px;font:inherit;background:#fff}
+input[type=checkbox]{width:auto;margin-left:6px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.line{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)}
+.line:last-child{border:0}
+.big{font-size:26px;font-weight:800}
+.empty{text-align:center;color:var(--mut);padding:26px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.thumb{width:52px;height:52px;border-radius:8px;object-fit:cover;border:1px solid var(--line);cursor:pointer;background:#eef1ef}
+.thumb.lg{width:84px;height:84px;cursor:default}
+.pwrap{position:relative;display:inline-block}
+.pwrap button{position:absolute;top:-6px;left:-6px;border:0;background:var(--bad);color:#fff;border-radius:50%;width:20px;height:20px;cursor:pointer;line-height:18px;padding:0}
+#vw{width:min(900px,96vw)}
+#vw img{max-width:100%;display:block;margin-bottom:10px;border-radius:8px}
+body.locked header,body.locked nav,body.locked main{display:none}
+#lock{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;overflow:auto}
+.lockbox{width:min(430px,100%)}
+.lockbox h2{margin:0 0 12px;text-align:center}
+.lockbox .btn{width:100%;margin-top:14px;padding:10px}
+.lockbox .lnk{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font:inherit;display:block;margin:12px auto 0}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;align-items:end}
+@media(max-width:760px){.qgrid{grid-template-columns:1fr 1fr}}
+.mnav{display:flex;gap:6px;align-items:center}.mnav input{width:auto}
+.meter{height:6px;background:#eef1ef;border-radius:4px;margin:-2px 0 8px}.meter i{display:block;height:100%;background:var(--pri);border-radius:4px}
+.meter.r i{background:var(--bad)}
+.chart{display:flex;gap:8px;height:190px;overflow-x:auto;padding-top:6px}
+.mcol{flex:1;min-width:40px;display:flex;flex-direction:column;align-items:center;height:100%}
+.mcol .bars{flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;justify-content:center}
+.mcol .b{display:block;width:14px;border-radius:4px 4px 0 0;min-height:2px}
+.mcol .b.in{background:var(--pri)}.mcol .b.out{background:var(--bad)}
+.mcol small{color:var(--mut);margin-top:4px;font-size:11px}.mcol.sel small{color:var(--ink);font-weight:700}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-left:5px}
+#adm{width:min(560px,96vw)}
+
+/* ===== نسخة الموبايل ===== */
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{padding-top:env(safe-area-inset-top);overscroll-behavior-y:contain}
+input,select,textarea{font-size:16px}
+.btn{min-height:40px}
+#lock{padding-top:max(16px,env(safe-area-inset-top))}
+@media(max-width:820px){
+  header{padding:10px 14px;position:sticky;top:0;z-index:6}
+  header h1{font-size:18px}
+  header .btn{padding:6px 10px;font-size:13px;min-height:34px}
+  nav{position:fixed;top:auto;bottom:0;left:0;right:0;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-bottom:0;box-shadow:0 -2px 12px #0001;z-index:20;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav button{white-space:nowrap;padding:10px 13px;flex:0 0 auto;font-size:14px}
+  main{padding:12px 12px calc(86px + env(safe-area-inset-bottom))}
+  table{display:block;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
+  .grid{grid-template-columns:1fr 1fr;gap:10px}
+  .stat .v{font-size:19px}
+  .bar{flex-direction:column;align-items:stretch}
+  .bar h2{margin:0}
+  dialog{width:100vw;max-width:100vw;max-height:94vh;margin:auto 0 0;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));overflow:auto}
+  .qgrid{grid-template-columns:1fr 1fr}
+  .row2{grid-template-columns:1fr}
+}
+@media(max-width:340px){.grid{grid-template-columns:1fr}}
+@media print{nav,header .btn,.btn,.noprint{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body class="locked">
+<header>
+  <h1>💼 MyAssets</h1>
+  <div><span id="sync" style="margin-left:10px;font-size:13px"></span><span id="who" style="margin-left:8px;opacity:.9" dir="ltr"></span><button class="btn sec" id="instBtn" style="display:none" onclick="installApp()">📲 تثبيت</button> <button class="btn sec" onclick="lock()">🔒 قفل</button> <button class="btn sec" onclick="doExport()">⬇ نسخة احتياطية مشفّرة</button>
+  <button class="btn sec" onclick="document.getElementById('imp').click()">⬆ استرجاع</button>
+  <input type="file" id="imp" accept=".json" hidden onchange="doImport(this)"></div>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<div id="lock"><div class="card lockbox"><h2>💼 MyAssets</h2><div id="lockbody"></div></div></div>
+<dialog id="pwd"></dialog>
+<dialog id="adm"></dialog>
+<dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+<dialog id="vw"><div id="vwb"></div><button class="btn sec" onclick="document.getElementById('vw').close()">إغلاق</button></dialog>
+
+<script>
+const KEY='zakat_manager_v1';
+const DEF={settings:{base:'EGP',rates:{USD:0,EUR:0,SAR:0,AED:0,GBP:0},gold24:0,priceDate:'',silver:0,nisab:'gold',rate:2.5,hawl:'',paid:0,liabMode:'year'},
+ items:{cash:[],gold:[],invest:[],property:[],receivable:[],liability:[],income:[],expense:[]}};
+/* =====================================================================
+   النسخة السحابية: تخزين مشفّر بالكامل على Google Drive
+   - كل قسم في ملف مشفّر بمفتاح خاص (AES-256-GCM)
+   - مفاتيح الأقسام تُغلَّف بمفتاح عام (RSA-OAEP) لكل مستخدم
+   - المفتاح الخاص لكل مستخدم مغلَّف بكلمة مروره (PBKDF2)
+   - صلاحية الكتابة يفرضها Google Drive نفسه على ملف كل قسم
+   ===================================================================== */
+const CFG0={CLIENT_ID:'286498947215-kncfqgu5q0njsfu6ha26hjecc8tm22vp.apps.googleusercontent.com',API_KEY:'AIzaSyBHKVGcR7PLivlninyX5gZvZa-A577Ux5U',APP_ID:'286498947215'}; // يعبّئها مالك النسخة قبل الرفع (انظر دليل الإعداد)
+function cfg(){let c={};try{c=JSON.parse(localStorage.getItem('zkm_cfg'))||{}}catch(e){}return {CLIENT_ID:CFG0.CLIENT_ID||c.CLIENT_ID||'',API_KEY:CFG0.API_KEY||c.API_KEY||'',APP_ID:CFG0.APP_ID||c.APP_ID||''}}
+const SCOPE='openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive.file';
+const SECS=['cash','gold','invest','property','receivable','liability','income','expense','settings'];
+const PSECS=SECS.filter(s=>s!=='settings');
+const SEC_NAME={cash:'الحسابات والنقدية',gold:'الذهب والفضة',invest:'الاستثمارات',property:'العقارات والممتلكات',receivable:'ديون لك',liability:'الالتزامات والأقساط',income:'الدخل',expense:'المصروفات',settings:'الإعدادات والأسعار'};
+let S=null,V=null,G=null;
+function normS(){S.settings=Object.assign({},DEF.settings,S.settings||{});S.items=S.items||{};for(const k of Object.keys(DEF.items))S.items[k]=S.items[k]||[]}
+const canR=s=>!!(V&&V.role&&V.role[s]);
+const canE=s=>!!(V&&V.role&&(V.role[s]==='owner'||V.role[s]==='edit'));
+
+/* ---------- التشفير ---------- */
+const te=new TextEncoder(),td=new TextDecoder();
+const b64=u=>{const a=new Uint8Array(u);let s='';for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(pw,salt,iter){const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function enc(key,text){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(text));return {iv:b64(iv),ct:b64(ct)}}
+async function dec(key,o){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},key,unb64(o.ct));return td.decode(pt)}
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const aesImport=(raw,ex)=>crypto.subtle.importKey('raw',raw,'AES-GCM',!!ex,['encrypt','decrypt']);
+const RSA_GEN={name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'};
+const RSA_IMP={name:'RSA-OAEP',hash:'SHA-256'};
+async function rsaGen(){const kp=await crypto.subtle.generateKey(RSA_GEN,true,['encrypt','decrypt']);return {pub:await crypto.subtle.exportKey('jwk',kp.publicKey),pk8:b64(await crypto.subtle.exportKey('pkcs8',kp.privateKey))}}
+const rsaPriv=pk8=>crypto.subtle.importKey('pkcs8',unb64(pk8),RSA_IMP,false,['decrypt']);
+const rsaWrap=async(pub,raw)=>b64(await crypto.subtle.encrypt({name:'RSA-OAEP'},await crypto.subtle.importKey('jwk',pub,RSA_IMP,false,['encrypt']),raw));
+const rsaUnwrap=async(priv,w)=>new Uint8Array(await crypto.subtle.decrypt({name:'RSA-OAEP'},priv,unb64(w)));
+async function wrapSecret(secret,pk8,mode){const salt=rnd(16),iter=250000;const e=await enc(await deriveKey(secret,salt,iter),pk8);return {mode,salt:b64(salt),iter,iv:e.iv,ct:e.ct}}
+async function unwrapSecret(secret,w){return dec(await deriveKey(secret,unb64(w.salt),w.iter),w)}
+async function sha(s){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const uidOf=async e=>(await sha(String(e).trim().toLowerCase())).slice(0,16);
+const mkCode=n=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return [...rnd(n)].map(x=>A[x%A.length]).join('')};
+const fmtCode=c=>c.match(/.{1,4}/g).join('-');
+const normCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+
+/* ---------- تسجيل الدخول بـ Google ---------- */
+let tokClient=null;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.async=true;s.onload=res;s.onerror=()=>rej(new Error('LOADLIB'));document.head.appendChild(s)})}
+async function ensureGis(){if(!(window.google&&google.accounts&&google.accounts.oauth2))await loadScript('https://accounts.google.com/gsi/client')}
+function gToken(interactive,hint){
+  return new Promise(async(res,rej)=>{
+    try{
+      await ensureGis();const c=cfg();if(!c.CLIENT_ID)return rej(new Error('NOCFG'));
+      if(!tokClient)tokClient=google.accounts.oauth2.initTokenClient({client_id:c.CLIENT_ID,scope:SCOPE,callback:()=>{},error_callback:()=>{}});
+      tokClient.callback=r=>{if(r.error)return rej(new Error(r.error));G=Object.assign(G||{},{token:r.access_token,exp:Date.now()+((+r.expires_in||3600)-90)*1000});res(r.access_token)};
+      tokClient.error_callback=e=>rej(new Error((e&&e.type)||'popup_closed'));
+      tokClient.requestAccessToken(Object.assign({prompt:interactive?'select_account':''},hint?{hint}:{}));
+    }catch(e){rej(e)}
+  });
+}
+async function getTok(){if(G&&G.token&&Date.now()<G.exp)return G.token;try{return await gToken(false)}catch(e){return await gToken(true)}}
+
+/* ---------- Google Drive API ---------- */
+const DAPI='https://www.googleapis.com/drive/v3',UAPI='https://www.googleapis.com/upload/drive/v3';
+async function gfetch(url,opt,retry=true){
+  const t=await getTok();opt=opt||{};
+  const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({},opt.headers||{},{Authorization:'Bearer '+t})}));
+  if(r.status===401&&retry){G.token=null;return gfetch(url,opt,false)}
+  return r;
+}
+async function gjson(url,opt){
+  const r=await gfetch(url,opt);
+  if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}
+  return r.status===204?null:r.json();
+}
+const pMeta=id=>gjson(`${DAPI}/files/${id}?fields=id,name,version,ownedByMe,capabilities(canEdit)`);
+async function pRead(id){const r=await gfetch(`${DAPI}/files/${id}?alt=media`);if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.text()}
+const dFind=q=>gjson(`${DAPI}/files?q=${encodeURIComponent(q+' and trashed=false')}&fields=files(id,name,version,ownedByMe,capabilities(canEdit))&pageSize=100&spaces=drive`).then(x=>x.files||[]);
+async function pCreate(name,text){
+  const b='zkm'+Math.random().toString(36).slice(2),meta=JSON.stringify({name,mimeType:'application/json',writersCanShare:false});
+  const body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${text}\r\n--${b}--`;
+  return gjson(`${UAPI}/files?uploadType=multipart&fields=id,version`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});
+}
+const pWrite=(id,text)=>gjson(`${UAPI}/files/${id}?uploadType=media&fields=version`,{method:'PATCH',headers:{'Content-Type':'application/json; charset=UTF-8'},body:text});
+const pDel=id=>gjson(`${DAPI}/files/${id}`,{method:'DELETE'});
+/* ---- خزنة من ملف واحد: كل "الملفات" المنطقية (أقسام/صور/مفاتيح المستخدمين) تُحفظ داخل ZKM-vault.json ---- */
+const isV=id=>typeof id==='string'&&id.startsWith('v:');
+let VC=null;
+async function vLoad(maxAge){
+  if(VC&&Date.now()-VC.at<=maxAge)return VC.obj;
+  const o=JSON.parse(await pRead(G.vaultId));if(!o.f)o.f={};
+  VC={at:Date.now(),obj:o};return o;
+}
+async function vEnt(id){const o=await vLoad(2000),e=o.f[id.slice(2)];if(!e){const x=new Error('HTTP 404');x.status=404;throw x}return e}
+async function dMeta(id){if(!isV(id))return pMeta(id);const e=await vEnt(id);return {id,version:e.ver,ownedByMe:!!(V&&V.isOwner),capabilities:{canEdit:true}}}
+async function dRead(id){if(!isV(id))return pRead(id);return (await vEnt(id)).t}
+async function dWrite(id,text){
+  if(!isV(id))return pWrite(id,text);
+  const o=await vLoad(0),n=id.slice(2),e=o.f[n],ver=(e?e.ver:0)+1;
+  o.f[n]={t:text,ver};await pWrite(G.vaultId,JSON.stringify(o));VC.at=Date.now();return {version:ver};
+}
+async function dDel(id){if(!isV(id))return pDel(id);const o=await vLoad(0);delete o.f[id.slice(2)];await pWrite(G.vaultId,JSON.stringify(o));VC.at=Date.now()}
+const vFresh=async()=>{if(G&&G.vaultId)await vLoad(0)};
+const dShare=(id,email,role)=>gjson(`${DAPI}/files/${id}/permissions?sendNotificationEmail=false&fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',role,emailAddress:email})});
+const dPerms=id=>gjson(`${DAPI}/files/${id}/permissions?fields=permissions(id,emailAddress,role)`).then(x=>x.permissions||[]);
+const dPermSet=(id,pid,role)=>gjson(`${DAPI}/files/${id}/permissions/${pid}?fields=id`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({role})});
+const dPermDel=(id,pid)=>gjson(`${DAPI}/files/${id}/permissions/${pid}`,{method:'DELETE'});
+async function pickShared(){
+  const c=cfg();if(!c.API_KEY||!c.APP_ID)throw new Error('NOPICKER');
+  await ensureGis();
+  if(!(window.gapi&&gapi.load))await loadScript('https://apis.google.com/js/api.js');
+  await new Promise(r=>gapi.load('picker',r));
+  const tok=await getTok();
+  return new Promise(res=>{
+    const view=new google.picker.DocsView(google.picker.ViewId.DOCS).setIncludeFolders(false).setMode(google.picker.DocsViewMode.LIST);
+    if(view.setOwnedByMe)view.setOwnedByMe(false);
+    if(view.setQuery)view.setQuery('ZKM-vault');
+    new google.picker.PickerBuilder().setAppId(c.APP_ID).setOAuthToken(tok).setDeveloperKey(c.API_KEY).addView(view)
+      .enableFeature(google.picker.Feature.MULTISELECT_ENABLED).setLocale('ar').setTitle('اختر الملف ZKM-vault.json')
+      .setCallback(d=>{if(d.action===google.picker.Action.PICKED)res((d.docs||[]).map(x=>x.id));else if(d.action===google.picker.Action.CANCEL)res(null)})
+      .build().setVisible(true);
+  });
+}
+
+/* ---------- ملفات الأقسام ---------- */
+async function encSec(sec,payload,k){const e=await enc(k.key,JSON.stringify(payload));return JSON.stringify({app:'zkm',v:3,sec,kid:k.kid,iv:e.iv,ct:e.ct})}
+async function decSec(sec,text,retry=true){
+  const o=JSON.parse(text),k=V.keys[sec];
+  if(!k)throw new Error('NOKEY');
+  if(o.kid!==k.kid){if(o.kid>k.kid&&retry){await reloadGrants();return decSec(sec,text,false)}throw new Error('KID')}
+  return JSON.parse(await dec(k.key,o));
+}
+const readDoc=async()=>JSON.parse(await dRead(G.keyFileId));
+async function loadGrants(doc,priv){const keys={};for(const [sec,g] of Object.entries(doc.grants||{})){const raw=await rsaUnwrap(priv||V.priv,g.wk);keys[sec]={kid:g.kid,raw,key:await aesImport(raw,false)}}return keys}
+async function reloadGrants(){const doc=await readDoc();V.keyDoc=doc;V.keys=await loadGrants(doc);V.files=doc.files||{}}
+
+/* ---------- حالة الجلسة والمزامنة ---------- */
+const sectionData=sec=>sec==='settings'?{settings:S.settings}:{items:S.items[sec],tomb:V.tomb[sec]||{}};
+const strip=o=>{const c=Object.assign({},o);delete c._u;return JSON.stringify(c)};
+const itemMap=arr=>{const m={};for(const i of arr)m[i.id]=strip(i);return m};
+function newV(doc,priv){return {priv,keyDoc:doc,isOwner:!!doc.owner,files:doc.files||{},keys:{},role:{},ver:{},pver:{},snapItems:{},snapJSON:{},snapSet:'',tomb:{},photos:{},ptomb:{},pdirty:new Set(),dirty:new Set(),ploaded:{},after:[],busy:false,missing:[],reg:null,timer:null,poll:null}}
+function applySection(sec,p){
+  if(sec==='settings'){S.settings=Object.assign({},DEF.settings,p.settings||{});V.snapSet=strip(S.settings)}
+  else{S.items[sec]=p.items||[];V.tomb[sec]=p.tomb||{};V.snapItems[sec]=itemMap(S.items[sec])}
+  V.snapJSON[sec]=JSON.stringify(sectionData(sec));
+}
+function track(sec){
+  const now=Date.now();
+  if(sec==='settings'){if(V.snapSet!==strip(S.settings))S.settings._u=now;return}
+  const prev=V.snapItems[sec]||{},cur={};
+  for(const i of S.items[sec]){cur[i.id]=1;if(prev[i.id]!==strip(i))i._u=now}
+  V.tomb[sec]=V.tomb[sec]||{};
+  for(const id of Object.keys(prev))if(!cur[id]&&!(id in V.tomb[sec]))V.tomb[sec][id]=now;
+}
+function mergeInto(sec,r){
+  if(sec==='settings'){if((+(r.settings||{})._u||0)>(+S.settings._u||0))S.settings=Object.assign({},DEF.settings,r.settings);return}
+  const tomb=Object.assign({},r.tomb||{});
+  for(const [id,t] of Object.entries(V.tomb[sec]||{}))tomb[id]=Math.max(tomb[id]||0,t);
+  const m=new Map();
+  for(const i of (r.items||[]))m.set(i.id,i);
+  for(const i of S.items[sec]){const o=m.get(i.id);if(!o||(+i._u||0)>=(+o._u||0))m.set(i.id,i)}
+  S.items[sec]=[...m.values()].filter(i=>!(i.id in tomb)||(+i._u||0)>tomb[i.id]);
+  V.tomb[sec]=tomb;
+}
+function setSync(st,e){
+  const el=document.getElementById('sync');if(!el)return;
+  el.textContent=st==='pending'?'⏳ جارٍ الحفظ…':st==='ok'?'☁ تم الحفظ':st==='err'?'⚠ تعذر الحفظ — سنعيد المحاولة':'';
+  el.title=e?msgOf(e):'';
+}
+function save(){
+  if(!V||!S)return Promise.resolve(false);
+  for(const sec of SECS){if(!canE(sec))continue;track(sec);if(JSON.stringify(sectionData(sec))!==V.snapJSON[sec])V.dirty.add(sec)}
+  if(!V.dirty.size&&!V.pdirty.size&&!V.busy)return Promise.resolve(true);
+  setSync('pending');clearTimeout(V.timer);V.timer=setTimeout(()=>flush(),700);
+  return new Promise(r=>V.after.push(r));
+}
+async function flush(){
+  const v=V;if(!v)return;
+  if(v.busy){v.again=true;return v.busyP}
+  v.busy=true;
+  v.busyP=(async()=>{
+    let ok=true;
+    try{
+      do{
+        v.again=false;
+        for(const sec of [...v.dirty]){v.dirty.delete(sec);try{await pushSection(sec)}catch(e){v.dirty.add(sec);throw e}}
+        for(const sec of [...v.pdirty]){v.pdirty.delete(sec);try{await pushPhotos(sec)}catch(e){v.pdirty.add(sec);throw e}}
+      }while(v.again||v.dirty.size||v.pdirty.size);
+      if(V===v)setSync('ok');
+    }catch(e){ok=false;if(V===v){setSync('err',e);clearTimeout(v.timer);v.timer=setTimeout(()=>flush(),20000)}}
+    finally{v.busy=false;const w=v.after.splice(0);w.forEach(f=>f(ok))}
+  })();
+  return v.busyP;
+}
+async function flushNow(){if(!V)return true;clearTimeout(V.timer);if(V.dirty.size||V.pdirty.size||V.busy){await flush()}return !(V.dirty.size||V.pdirty.size)}
+async function pushSection(sec){
+  const fid=(V.files[sec]||{}).data;if(!fid)return;
+  await vFresh();
+  const meta=await dMeta(fid);
+  if(String(meta.version)!==String(V.ver[sec])){
+    const remote=await decSec(sec,await dRead(fid));
+    mergeInto(sec,remote);V.ver[sec]=meta.version;
+    V.needRender=true;
+  }
+  const r=await dWrite(fid,await encSec(sec,sectionData(sec),V.keys[sec]));
+  V.ver[sec]=r.version;V.snapJSON[sec]=JSON.stringify(sectionData(sec));
+  if(sec==='settings')V.snapSet=strip(S.settings);else V.snapItems[sec]=itemMap(S.items[sec]);
+  if(V.needRender){V.needRender=false;if(!document.getElementById('dlg').open)render()}
+}
+async function loadPhotos(sec){
+  if(!V||!V.files[sec]||!V.files[sec].photos)return;
+  if(V.ploaded[sec])return V.ploaded[sec];
+  V.ploaded[sec]=(async()=>{
+    const fid=V.files[sec].photos,meta=await dMeta(fid),p=await decSec(sec,await dRead(fid));
+    V.photos[sec]=p.photos||{};V.ptomb[sec]=p.tomb||{};V.pver[sec]=meta.version;
+  })().catch(e=>{delete V.ploaded[sec];throw e});
+  return V.ploaded[sec];
+}
+async function pushPhotos(sec){
+  await loadPhotos(sec);await vFresh();const fid=V.files[sec].photos,meta=await dMeta(fid);
+  if(String(meta.version)!==String(V.pver[sec])){
+    const r=await decSec(sec,await dRead(fid));
+    for(const [id,t] of Object.entries(r.tomb||{}))V.ptomb[sec][id]=Math.max(V.ptomb[sec][id]||0,t);
+    for(const [id,d] of Object.entries(r.photos||{}))if(!(id in V.photos[sec])&&!(id in V.ptomb[sec]))V.photos[sec][id]=d;
+  }
+  const w=await dWrite(fid,await encSec(sec,{photos:V.photos[sec],tomb:V.ptomb[sec]},V.keys[sec]));
+  V.pver[sec]=w.version;
+}
+async function pollRemote(){
+  if(!V||V.busy||V.dirty.size||V.pdirty.size||document.hidden)return;
+  const dl=document.getElementById('dlg');if(dl&&dl.open)return;
+  let changed=false,kd=null;
+  try{await vFresh();if(!V.isOwner){kd=await readDoc();V.keyDoc=kd}}catch(e){return}
+  for(const sec of Object.keys(V.files)){
+    if(!V.keys[sec]||!V.role[sec])continue;
+    try{
+      if(kd){
+        if(!kd.grants[sec]){delete V.role[sec];delete V.keys[sec];if(sec!=='settings')S.items[sec]=[];changed=true;continue}
+        const r=kd.roles&&kd.roles[sec]==='edit'?'edit':'view';if(V.role[sec]!==r){V.role[sec]=r;changed=true}
+      }
+      const m=await dMeta(V.files[sec].data);
+      if(String(m.version)!==String(V.ver[sec])){applySection(sec,await decSec(sec,await dRead(V.files[sec].data)));V.ver[sec]=m.version;changed=true}
+      if(V.files[sec].photos&&V.ploaded[sec]){const mp=await dMeta(V.files[sec].photos);if(String(mp.version)!==String(V.pver[sec])){delete V.ploaded[sec];await loadPhotos(sec);changed=true}}
+    }catch(e){
+      if(e.status===404||e.status===403){delete V.role[sec];delete V.keys[sec];if(sec!=='settings')S.items[sec]=[];changed=true}
+    }
+  }
+  if(changed&&V)render();
+}
+async function openVault(){
+  S=JSON.parse(JSON.stringify(DEF));
+  V.role={};V.ver={};V.snapItems={};V.snapJSON={};V.tomb={};V.dirty=new Set();V.snapSet='';
+  const missing=[];
+  await vFresh();
+  for(const sec of SECS){
+    const f=V.files[sec];if(!f||!V.keys[sec])continue;
+    let m;
+    try{m=await dMeta(f.data)}catch(e){if(e.status===404||e.status===403){missing.push(sec);continue}throw e}
+    V.role[sec]=V.isOwner?'owner':((V.keyDoc.roles||{})[sec]==='edit'?'edit':'view');
+    applySection(sec,await decSec(sec,await dRead(f.data)));V.ver[sec]=m.version;
+  }
+  normS();V.missing=missing;
+  return missing;
+}
+
+/* ---------- إنشاء الخزنة (المالك) ---------- */
+async function createVault(pw){
+  const kp=await rsaGen(),keys={},files={},vf={};
+  for(const sec of [...SECS,'users']){const raw=rnd(32);keys[sec]={kid:1,raw,key:await aesImport(raw,false)}}
+  for(const sec of SECS){
+    files[sec]={data:'v:sec-'+sec};
+    const first=sec==='settings'?{settings:DEF.settings}:{items:[],tomb:{}};
+    vf['sec-'+sec]={t:await encSec(sec,first,keys[sec]),ver:1};
+    if(PSECS.includes(sec)){files[sec].photos='v:pho-'+sec;vf['pho-'+sec]={t:await encSec(sec,{photos:{},tomb:{}},keys[sec]),ver:1}}
+  }
+  const grants={};for(const k of Object.keys(keys))grants[k]={kid:1,wk:await rsaWrap(kp.pub,keys[k].raw)};
+  const rc=mkCode(20);
+  const reg=await enc(keys.users.key,JSON.stringify({users:[]}));
+  const doc={app:'zkm',v:3,owner:true,email:G.email,uid:G.uid,pub:kp.pub,privWrap:await wrapSecret(pw,kp.pk8,'pw'),recWrap:await wrapSecret(rc,kp.pk8,'rec'),grants,files,reg};
+  vf['keys-'+G.uid]={t:JSON.stringify(doc),ver:1};
+  G.vaultId=(await pCreate('ZKM-vault.json',JSON.stringify({app:'zkm-vault',v:1,f:vf}))).id;VC=null;
+  G.keyFileId='v:keys-'+G.uid;
+  return rc;
+}
+/* ترحيل الخزنة القديمة (ملفات كثيرة) إلى ملف واحد — يُنفَّذ مرة واحدة عند فتح المالك */
+async function migrateVault(doc){
+  const vf={},nf={};
+  for(const sec of SECS){
+    const f=V.files[sec];if(!f)continue;
+    nf[sec]={data:'v:sec-'+sec};vf['sec-'+sec]={t:await pRead(f.data),ver:1};
+    if(f.photos){nf[sec].photos='v:pho-'+sec;vf['pho-'+sec]={t:await pRead(f.photos),ver:1}}
+  }
+  const reg=doc.reg?JSON.parse(await dec(V.keys.users.key,doc.reg)):{users:[]};
+  for(const u of reg.users){
+    let d;try{d=JSON.parse(await pRead(u.keyFileId))}catch(e){continue}
+    d.files={};d.roles={};
+    for(const sec of Object.keys(d.grants)){if(nf[sec])d.files[sec]=nf[sec];d.roles[sec]=(u.roles||{})[sec]==='edit'?'edit':'view'}
+    vf['keys-'+u.uid]={t:JSON.stringify(d),ver:1};u.keyFileId='v:keys-'+u.uid;
+  }
+  const d2=Object.assign({},doc,{files:nf,reg:await enc(V.keys.users.key,JSON.stringify(reg))});
+  vf['keys-'+G.uid]={t:JSON.stringify(d2),ver:1};
+  G.vaultId=(await pCreate('ZKM-vault.json',JSON.stringify({app:'zkm-vault',v:1,f:vf}))).id;VC=null;
+  for(const u of reg.users)await dShare(G.vaultId,u.email,'writer');
+  G.keyFileId='v:keys-'+G.uid;G.legacy=null;
+}
+
+/* ---------- إدارة المستخدمين (المالك) ---------- */
+const roleOf=r=>r==='edit'?'writer':'reader';
+async function saveReg(){V.keyDoc.reg=await enc(V.keys.users.key,JSON.stringify(V.reg));await dWrite(G.keyFileId,JSON.stringify(V.keyDoc))}
+async function buildUserDoc(email,uid,kp,inv,roles){
+  const grants={},files={},rl={};
+  for(const sec of SECS){const r=roles[sec];if(r==='view'||r==='edit'){grants[sec]={kid:V.keys[sec].kid,wk:await rsaWrap(kp.pub,V.keys[sec].raw)};files[sec]=V.files[sec];rl[sec]=r}}
+  if(!Object.keys(grants).length)throw new Error('NOROLES');
+  return {app:'zkm',v:3,owner:false,email,uid,pub:kp.pub,privWrap:await wrapSecret(inv,kp.pk8,'invite'),grants,files,roles:rl};
+}
+async function inviteUser(email,roles){
+  await flushNow();
+  email=String(email||'').trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))throw new Error('BADMAIL');
+  if(email===G.email)throw new Error('SELF');
+  const uid=await uidOf(email);
+  if(V.reg.users.some(u=>u.uid===uid))throw new Error('EXISTS');
+  const kp=await rsaGen(),inv=mkCode(12),doc=await buildUserDoc(email,uid,kp,inv,roles);
+  const kf='v:keys-'+uid;
+  await dWrite(kf,JSON.stringify(doc));
+  await dShare(G.vaultId,email,'writer');
+  V.reg.users.push({email,uid,keyFileId:kf,roles:Object.fromEntries(Object.keys(doc.grants).map(s=>[s,roles[s]])),created:Date.now()});
+  await saveReg();
+  return inv;
+}
+async function reinvite(uid){
+  await flushNow();
+  const u=V.reg.users.find(x=>x.uid===uid);if(!u)throw new Error('NOUSER');
+  const kp=await rsaGen(),inv=mkCode(12),doc=await buildUserDoc(u.email,u.uid,kp,inv,u.roles);
+  await dWrite(u.keyFileId,JSON.stringify(doc));
+  return inv;
+}
+async function permsFor(fid,email){return (await dPerms(fid)).filter(p=>(p.emailAddress||'').toLowerCase()===email)}
+async function setRoles(uid,nr){
+  await flushNow();
+  const u=V.reg.users.find(x=>x.uid===uid);if(!u)throw new Error('NOUSER');
+  const doc=JSON.parse(await dRead(u.keyFileId)),revoked=[];
+  for(const sec of SECS){
+    const o=u.roles[sec]||'none',n=nr[sec]||'none';if(o===n)continue;
+    if(o==='none'){
+      doc.grants[sec]={kid:V.keys[sec].kid,wk:await rsaWrap(doc.pub,V.keys[sec].raw)};doc.files[sec]=V.files[sec];doc.roles=doc.roles||{};doc.roles[sec]=n;
+    }else if(n==='none'){
+      delete doc.grants[sec];delete doc.files[sec];if(doc.roles)delete doc.roles[sec];revoked.push(sec);
+    }else{
+      doc.roles=doc.roles||{};doc.roles[sec]=n;
+    }
+  }
+  await dWrite(u.keyFileId,JSON.stringify(doc));
+  u.roles=Object.fromEntries(SECS.filter(s=>(nr[s]||'none')!=='none').map(s=>[s,nr[s]]));
+  await saveReg();
+  for(const sec of revoked)await rotateKey(sec);
+}
+async function removeUser(uid){
+  const u=V.reg.users.find(x=>x.uid===uid);if(!u)throw new Error('NOUSER');
+  await setRoles(uid,{});
+  for(const p of await permsFor(G.vaultId,u.email))await dPermDel(G.vaultId,p.id);
+  await dDel(u.keyFileId);
+  V.reg.users=V.reg.users.filter(x=>x.uid!==uid);await saveReg();
+}
+async function rotateKey(sec){
+  await flushNow();
+  const f=V.files[sec];
+  const cur=await decSec(sec,await dRead(f.data));
+  const pho=f.photos?await decSec(sec,await dRead(f.photos)):null;
+  const raw=rnd(32),nk={kid:V.keys[sec].kid+1,raw,key:await aesImport(raw,false)};
+  const w1=await dWrite(f.data,await encSec(sec,cur,nk));
+  if(pho){const w2=await dWrite(f.photos,await encSec(sec,pho,nk));V.pver[sec]=w2.version}
+  V.keys[sec]=nk;V.ver[sec]=w1.version;
+  V.keyDoc.grants[sec]={kid:nk.kid,wk:await rsaWrap(V.keyDoc.pub,raw)};
+  await dWrite(G.keyFileId,JSON.stringify(V.keyDoc));
+  for(const u of V.reg.users){
+    if((u.roles[sec]||'none')==='none')continue;
+    const d=JSON.parse(await dRead(u.keyFileId));d.grants[sec]={kid:nk.kid,wk:await rsaWrap(d.pub,raw)};
+    await dWrite(u.keyFileId,JSON.stringify(d));
+  }
+}
+
+/* ---------- الصور (داخل ملف مشفّر لكل قسم) ---------- */
+async function imgPut(id,d,sec){
+  if(!V||!sec||!canE(sec))return false;
+  try{await loadPhotos(sec)}catch(e){return false}
+  V.photos[sec][id]=d;delete V.ptomb[sec][id];V.pdirty.add(sec);return true;
+}
+async function imgGet(id){
+  if(!V)return null;
+  for(const s of PSECS)if(V.photos[s]&&id in V.photos[s])return V.photos[s][id];
+  for(const sc of PSECS){
+    if(!canR(sc)||!S.items[sc].some(i=>(i.photos||[]).includes(id)))continue;
+    try{await loadPhotos(sc)}catch(e){return null}
+    return (V.photos[sc]||{})[id]||null;
+  }
+  return null;
+}
+async function imgDel(id,sec){
+  if(!V||!sec||!canE(sec))return;
+  try{await loadPhotos(sec)}catch(e){return}
+  delete V.photos[sec][id];V.ptomb[sec][id]=Date.now();V.pdirty.add(sec);
+}
+async function imgClear(){
+  if(!V)return;
+  for(const sec of PSECS){
+    if(!canE(sec)||!V.files[sec]||!V.files[sec].photos)continue;
+    try{await loadPhotos(sec)}catch(e){continue}
+    for(const id of Object.keys(V.photos[sec]))V.ptomb[sec][id]=Date.now();
+    V.photos[sec]={};V.pdirty.add(sec);
+  }
+}
+async function imgAll(){
+  const out={};if(!V)return out;
+  for(const sec of PSECS){if(!canR(sec)||!V.files[sec]||!V.files[sec].photos)continue;try{await loadPhotos(sec);Object.assign(out,V.photos[sec])}catch(e){}}
+  return out;
+}
+
+const F=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rate=c=>(!c||c===S.settings.base)?1:(+S.settings.rates[c]||0);
+const missing=new Set();
+const toBase=(a,c)=>{const r=rate(c);if(!r)missing.add(c);return (+a||0)*r};
+const propVal=i=>(+i.value)||((+i.area||0)*(+i.ppm||0));
+const today=()=>new Date().toISOString().slice(0,10);
+
+/* ---------- الصور (IndexedDB) ---------- */
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.8))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+async function hydrate(root){for(const el of root.querySelectorAll('img[data-pid]')){const id=el.dataset.pid;const d=(cur.newImgs&&cur.newImgs[id])||await imgGet(id);if(d)el.src=d}}
+function thumbs(c,i){const p=i.photos||[];if(!p.length)return '—';return `<div class="thumbs">${p.slice(0,3).map(id=>`<img class="thumb" data-pid="${esc(id)}" onclick="viewPhotos('${c}','${i.id}')">`).join('')}${p.length>3?`<span class="tag">+${p.length-3}</span>`:''}</div>`}
+function viewPhotos(c,id){const it=S.items[c].find(x=>x.id===id);if(!it)return;const b=document.getElementById('vwb');b.innerHTML=`<h3 style="margin-top:0">${esc(it.name)}</h3>`+(it.photos||[]).map(p=>`<img data-pid="${esc(p)}">`).join('');hydrate(b);document.getElementById('vw').showModal()}
+function refreshPv(){const b=document.getElementById('pv');if(!b)return;b.innerHTML=cur.photos.length?cur.photos.map(id=>`<span class="pwrap"><img class="thumb lg" data-pid="${esc(id)}"><button type="button" onclick="rmPhoto('${esc(id)}')">×</button></span>`).join(''):'<span style="color:var(--mut);font-size:13px">لا توجد صور</span>';hydrate(b)}
+async function addPhotos(inp){let bad=0;for(const f of inp.files){try{const d=await shrink(f);const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);cur.newImgs[id]=d;cur.photos.push(id)}catch(e){bad++}}inp.value='';if(bad)alert('تعذر قراءة '+bad+' صورة (يُفضل JPG أو PNG)');refreshPv()}
+function rmPhoto(id){cur.photos=cur.photos.filter(x=>x!==id);if(cur.newImgs[id])delete cur.newImgs[id];else cur.removed.push(id);refreshPv()}
+
+/* ---------- الأقساط ---------- */
+const FREQ={'شهري':1,'كل شهرين':2,'ربع سنوي (كل 3 شهور)':3,'نصف سنوي (كل 6 شهور)':6,'سنوي':12,'مدة مخصصة':0};
+const isOnce=i=>i.rec==='مرة واحدة';
+const ivl=i=>{if(isOnce(i))return 0;const f=i.freq||'شهري';if(f==='مدة مخصصة')return Math.max(1,Math.round(+i.every||1));return FREQ[f]||1};
+const freqLabel=i=>isOnce(i)?'مرة واحدة':(i.freq==='مدة مخصصة'?`كل ${ivl(i)} شهر`:(i.freq||'شهري'));
+function instCount(i){
+  if(!(+i.monthly>0))return 0;
+  if(isOnce(i))return 1;
+  if(!i.endDate)return 0;
+  const iv=ivl(i),start=i.nextDue||today();
+  const [y,m,d]=start.split('-').map(Number);const end=new Date(i.endDate+'T00:00:00');
+  let n=0;
+  for(let k=0;k<1200;k++){
+    const dim=new Date(y,m+k*iv,0).getDate();
+    const dt=new Date(y,m-1+k*iv,Math.min(d,dim));
+    if(dt>end)break;n++;
+  }
+  return n;
+}
+const liabTotal=i=>isDone(i)?0:(isOnce(i)&&+i.monthly>0)?+i.monthly:((i.endDate&&+i.monthly>0)?instCount(i)*(+i.monthly):(+i.total||0));
+function liabFields(it){
+  const once=isOnce(it);
+  const f=[{k:'name',l:'الالتزام (قسط، قرض، دين...)',t:'text'},
+    {k:'rec',l:'نوع القسط',t:'sel',o:['متكرر','مرة واحدة'],d:'متكرر',re:'rec'}];
+  if(!once){
+    f.push({k:'freq',l:'التكرار (المدة بين كل قسط)',t:'sel',o:Object.keys(FREQ),d:'شهري',re:'freq'});
+    if(it.freq==='مدة مخصصة')f.push({k:'every',l:'المدة بين كل قسطين بالشهور',t:'num'});
+  }
+  f.push({k:'monthly',l:once?'المبلغ':'قيمة القسط الواحد',t:'num'},{k:'nextDue',l:once?'تاريخ الاستحقاق':'تاريخ القسط القادم',t:'date'});
+  if(!once)f.push({k:'endDate',l:'تاريخ آخر قسط (يُحسب منه عدد الأقساط وإجمالي المتبقي)',t:'date'});
+  f.push({k:'total',l:once?'إجمالي المتبقي (يدويًا — يُستخدم لو تركت المبلغ فارغًا)':'إجمالي المتبقي (يدويًا — يُستخدم فقط لو لم تحدد تاريخ آخر قسط)',t:'num'},{k:'cur',l:'العملة',t:'cur'},{k:'deduct',l:'يُخصم من وعاء الزكاة',t:'bool',d:true});
+  return f;
+}
+
+/* ---------- الممتلكات حسب النوع ---------- */
+const KINDS=['شقة','سكن شخصي','سيارة','أرض','عقار للتجارة','عقار للإيجار','أثاث وأجهزة','أخرى'];
+const OWN=['عقد مسجّل (شهر عقاري)','عقد ابتدائي','حق انتفاع / تخصيص','قيد التقسيط','أخرى'];
+const CAR_MODELS={
+ 'تويوتا (Toyota)':['Corolla','Yaris','Camry','Land Cruiser','Fortuner','Hilux','RAV4','Rush'],
+ 'هيونداي (Hyundai)':['Elantra','Accent','Tucson','Creta','Verna','i10','Santa Fe'],
+ 'كيا (Kia)':['Cerato','Sportage','Picanto','Sorento','Rio','Seltos','Carens'],
+ 'نيسان (Nissan)':['Sunny','Sentra','Qashqai','Juke','X-Trail','Kicks','Patrol'],
+ 'شيفروليه (Chevrolet)':['Optra','Lanos','Cruze','Aveo','Captiva','Spark'],
+ 'سكودا (Skoda)':['Octavia','Fabia','Rapid','Superb','Kodiaq','Kamiq'],
+ 'رينو (Renault)':['Logan','Duster','Megane','Symbol','Fluence','Captur','Kwid'],
+ 'فيات (Fiat)':['Tipo','128','Punto','Uno','Shahin','500'],
+ 'بيجو (Peugeot)':['301','508','2008','3008','207'],
+ 'فولكس فاجن (Volkswagen)':['Golf','Passat','Tiguan','Jetta'],
+ 'بي إم دبليو (BMW)':['3 Series','5 Series','X1','X3','X5'],
+ 'مرسيدس (Mercedes)':['A-Class','C-Class','E-Class','GLA','GLC'],
+ 'ام جي (MG)':['MG5','MG6','ZS','HS','RX5'],
+ 'شيري (Chery)':['Tiggo 3','Tiggo 7','Tiggo 8','Arrizo 5'],
+ 'ميتسوبيشي (Mitsubishi)':['Lancer','Attrage','Pajero','Outlander','ASX'],
+ 'سوزوكي (Suzuki)':['Swift','Dzire','Ertiga','Vitara'],
+ 'هوندا (Honda)':['Civic','Accord','CR-V','City'],
+ 'أوبل (Opel)':['Astra','Corsa','Vectra'],
+ 'جيتور (Jetour)':['X70','X90','Dashing'],
+ 'بي واي دي (BYD)':['F3','Song Plus','Atto 3']
+};
+const brandShort=b=>String(b||'').split(' (')[0];
+const carModel=i=>i.model==='أخرى'?(i.modelOther||''):(i.model||i.modelOther||'');
+function propFields(kind,it){
+  it=it||{};
+  const K={k:'kind',l:'نوع الملكية',t:'sel',o:KINDS,re:'kind'};
+  const NM=l=>({k:'name',l,t:'text'});
+  const CUR={k:'cur',l:'العملة',t:'cur'};
+  const Z={k:'zakat',l:'تدخل قيمته في الزكاة (للتجارة فقط)',t:'bool',d:false};
+  const RENT={k:'rent',l:'الإيجار الشهري (إن وجد)',t:'num'};
+  const ADDR={k:'addr',l:'الموقع / العنوان',t:'text'};
+  const AREA={k:'area',l:'المساحة بالمتر المربع',t:'num'};
+  const PPM={k:'ppm',l:'سعر المتر (اختياري)',t:'num'};
+  const VAL={k:'value',l:'إجمالي السعر التقديري (لو تركته فارغًا يُحسب من المساحة × سعر المتر)',t:'num'};
+  const OW={k:'ownership',l:'حالة الملكية',t:'sel',o:OWN,blank:true};
+  const BD={k:'bdate',l:'تاريخ الشراء (اختياري)',t:'date'};
+  if(kind==='سيارة'){
+    const ms=CAR_MODELS[it.brand]||[];
+    const yrs=[];for(let y=new Date().getFullYear()+1;y>=1985;y--)yrs.push(String(y));
+    const f=[K,NM('اسم / وصف (اختياري — يُكوَّن تلقائيًا من الماركة والموديل والسنة)'),
+      {k:'brand',l:'الماركة',t:'sel',o:Object.keys(CAR_MODELS).concat(['أخرى']),blank:true,re:'brand'}];
+    if(ms.length)f.push({k:'model',l:'الموديل',t:'sel',o:ms.concat(['أخرى']),blank:true,re:'model'});
+    if(!ms.length||it.model==='أخرى')f.push({k:'modelOther',l:'اكتب اسم الموديل',t:'text'});
+    f.push({k:'year',l:'سنة الصنع',t:'sel',o:yrs,blank:true},{k:'plate',l:'رقم اللوحة (اختياري)',t:'text'},{k:'km',l:'عدد الكيلومترات (اختياري)',t:'num'},
+      {k:'value',l:'إجمالي السعر التقديري',t:'num'},CUR,Z);
+    return f;
+  }
+  if(kind==='أرض')return [K,NM('الاسم (مثال: أرض المنصورة)'),ADDR,AREA,PPM,VAL,OW,BD,CUR,RENT,Z];
+  if(kind==='أثاث وأجهزة'||kind==='أخرى')return [K,NM('الاسم / الوصف'),{k:'value',l:'القيمة التقديرية',t:'num'},CUR,Z];
+  return [K,NM('الاسم (مثال: شقة التجمع)'),ADDR,{k:'floor',l:'الدور (اختياري)',t:'text'},AREA,PPM,VAL,OW,BD,CUR,RENT,Z];
+}
+function propDetail(i){
+  if(i.kind==='سيارة'){const p=[i.year,i.plate&&('لوحة '+i.plate),i.km&&(F(i.km)+' كم')].filter(Boolean);return p.length?p.map(esc).join(' · '):'—'}
+  const p=[i.addr,i.floor&&('دور '+i.floor),i.area&&(F(i.area)+' م²'),i.ownership].filter(Boolean);
+  return p.length?p.map(esc).join(' · '):'—';
+}
+
+/* ---------- تعريف الفئات ---------- */
+const CATS={
+ cash:{title:'الحسابات والنقدية',icon:'🏦',
+  fields:[{k:'name',l:'اسم الحساب',t:'text'},{k:'kind',l:'النوع',t:'sel',o:['حساب بنكي','نقدي','محفظة إلكترونية','وديعة / شهادة']},{k:'amount',l:'الرصيد',t:'num'},{k:'cur',l:'العملة',t:'cur'},{k:'zakat',l:'يدخل في حساب الزكاة',t:'bool',d:true}],
+  cols:[['الاسم',i=>esc(i.name)],['النوع',i=>esc(i.kind)],['الرصيد',i=>F(i.amount)+' '+esc(i.cur)],['بالعملة الأساسية',i=>F(val('cash',i))]]},
+ gold:{title:'الذهب والفضة',icon:'🪙',
+  fields:[{k:'name',l:'الوصف (سبائك، خاتم، سلسلة...)',t:'text'},{k:'metal',l:'المعدن',t:'sel',o:['ذهب','فضة']},{k:'grams',l:'الوزن بالجرام',t:'num'},{k:'karat',l:'العيار (للذهب فقط)',t:'sel',o:['24','22','21','18','14'],d:'21'},{k:'zakat',l:'يدخل في حساب الزكاة',t:'bool',d:true}],
+  cols:[['الوصف',i=>esc(i.name)],['المعدن',i=>esc(i.metal)+(i.metal==='ذهب'?' عيار '+esc(i.karat):'')],['الوزن',i=>F(i.grams)+' جم'],['القيمة',i=>F(val('gold',i))]]},
+ invest:{title:'الاستثمارات والتجارة',icon:'📈',
+  fields:[{k:'name',l:'الاسم',t:'text'},{k:'kind',l:'النوع',t:'sel',o:['أسهم','صناديق استثمار','عملات رقمية','بضاعة تجارة','نشاط تجاري / شراكة','أخرى']},{k:'value',l:'القيمة السوقية الحالية',t:'num'},{k:'cur',l:'العملة',t:'cur'},{k:'zakat',l:'يدخل في حساب الزكاة',t:'bool',d:true}],
+  cols:[['الاسم',i=>esc(i.name)],['النوع',i=>esc(i.kind)],['القيمة',i=>F(i.value)+' '+esc(i.cur)],['بالعملة الأساسية',i=>F(val('invest',i))]]},
+ property:{title:'العقارات والممتلكات',icon:'🏠',
+  fields:[],
+  cols:[['الاسم',i=>esc(i.name)],['النوع',i=>esc(i.kind)],['التفاصيل',i=>propDetail(i)],['إجمالي السعر التقديري',i=>F(propVal(i))+' '+esc(i.cur)],['إيجار شهري',i=>i.rent?F(i.rent):'—'],['بالعملة الأساسية',i=>F(val('property',i))]]},
+ receivable:{title:'ديون لك عند الناس',icon:'🤝',
+  fields:[{k:'name',l:'اسم المدين',t:'text'},{k:'amount',l:'المبلغ',t:'num'},{k:'cur',l:'العملة',t:'cur'},{k:'strength',l:'حالة السداد',t:'sel',o:['مرجو السداد','ضعيف / متعثر']},{k:'zakat',l:'يدخل في حساب الزكاة (المرجو فقط)',t:'bool',d:true}],
+  cols:[['المدين',i=>esc(i.name)],['المبلغ',i=>F(i.amount)+' '+esc(i.cur)],['الحالة',i=>esc(i.strength)],['بالعملة الأساسية',i=>F(val('receivable',i))]]},
+ liability:{title:'الالتزامات والديون عليك',icon:'📉',
+  fields:[],
+  cols:[['الالتزام',i=>esc(i.name)],['إجمالي المتبقي',i=>F(liabTotal(i))+' '+esc(i.cur)+((!isOnce(i)&&instCount(i))?` <span class="tag">${instCount(i)} قسط</span>`:'')],['قيمة القسط',i=>i.monthly?F(i.monthly):'—'],['التكرار',i=>esc(freqLabel(i))],['القسط القادم',i=>dueTag(i)],['آخر قسط',i=>(!isOnce(i)&&i.endDate)?esc(i.endDate):'—']]}
+};
+function val(cat,i){
+  const s=S.settings;
+  if(cat==='cash')return toBase(i.amount,i.cur);
+  if(cat==='gold'){const g=+i.grams||0;if(i.metal==='فضة')return g*(+s.silver||0);return g*((+i.karat||24)/24)*(+s.gold24||0)}
+  if(cat==='invest')return toBase(i.value,i.cur);
+  if(cat==='property')return toBase(propVal(i),i.cur);
+  if(cat==='receivable')return toBase(i.amount,i.cur);
+  if(cat==='liability')return toBase(liabTotal(i),i.cur);
+  return 0;
+}
+function daysTo(d){if(!d)return null;return Math.round((new Date(d+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5)}
+function dueTag(i){
+  if(isDone(i))return '<span class="tag g">✔ مسدد</span>';
+  if(!i.nextDue)return '—';
+  const d=daysTo(i.nextDue);
+  if(d<0)return `${esc(i.nextDue)} <span class="tag r">متأخر ${-d} يوم</span>`;
+  if(d<=30)return `${esc(i.nextDue)} <span class="tag y">بعد ${d} يوم</span>`;
+  return `${esc(i.nextDue)} <span class="tag">بعد ${d} يوم</span>`;
+}
+
+/* ---------- الحسابات ---------- */
+function calc(){
+  missing.clear();
+  const s=S.settings,I=S.items,r={};
+  r.tot={};for(const c of Object.keys(CATS))r.tot[c]=I[c].reduce((a,i)=>a+val(c,i),0);
+  const zk=(c,f)=>I[c].filter(f||(i=>i.zakat)).reduce((a,i)=>a+val(c,i),0);
+  r.z={cash:zk('cash'),gold:zk('gold'),invest:zk('invest'),property:zk('property'),
+       receivable:zk('receivable',i=>i.zakat&&i.strength==='مرجو السداد')};
+  const t=today();
+  r.deduct=I.liability.filter(i=>i.deduct).reduce((a,i)=>{
+    const tot=val('liability',i),mon=toBase(i.monthly,i.cur);
+    if(s.liabMode==='none')return a;
+    if(s.liabMode==='all')return a+tot;
+    if(s.liabMode==='due'){return a+((i.nextDue&&i.nextDue<=t)?Math.min(tot,mon||tot):0)}
+    if(isOnce(i))return a+tot;return a+(mon>0?Math.min(tot,mon*12/ivl(i)):tot);
+  },0);
+  r.gross=Object.values(r.z).reduce((a,b)=>a+b,0);
+  r.base=Math.max(0,r.gross-r.deduct);
+  r.nisab=s.nisab==='gold'?85*(+s.gold24||0):595*(+s.silver||0);
+  r.priceOk=r.nisab>0;
+  r.reached=r.priceOk&&r.base>=r.nisab;
+  r.due=r.reached?r.base*(+s.rate||2.5)/100:0;
+  r.remain=Math.max(0,r.due-(+s.paid||0));
+  r.assets=Object.keys(CATS).filter(c=>c!=='liability').reduce((a,c)=>a+r.tot[c],0);
+  r.liab=r.tot.liability;
+  r.net=r.assets-r.liab;
+  r.monthly=I.liability.reduce((a,i)=>a+((isOnce(i)||(i.endDate&&i.endDate<t))?0:toBase(i.monthly,i.cur)/ivl(i)),0);
+  r.rent=I.property.reduce((a,i)=>a+toBase(i.rent,i.cur),0);
+  return r;
+}
+
+/* ---------- الواجهة ---------- */
+let tab='dash';
+function tabOk(k){
+  if(!V)return false;
+  if(k==='dash'||k==='set')return true;
+  if(k==='users')return !!V.isOwner;
+  if(k==='stats')return canR('income')||canR('expense');
+  if(k==='zakat')return ['cash','gold','invest','property','receivable'].some(canR);
+  return canR(k);
+}
+function partialNote(secs){const m=secs.filter(s=>!canR(s));return m.length?`<div class="note">⚠ بعض الأقسام غير متاحة لصلاحيتك (${m.map(s=>esc(SEC_NAME[s])).join('، ')}) فالأرقام الإجمالية جزئية.</div>`:''}
+const TABS=[['dash','📊 الملخص'],['income','💵 الدخل'],['expense','🧾 المصروفات'],['stats','📅 الإحصائيات'],...Object.keys(CATS).map(c=>[c,CATS[c].icon+' '+CATS[c].title]),['zakat','🕌 الزكاة'],['users','👥 المستخدمون'],['set','⚙ الإعدادات']];
+function renderNav(){document.getElementById('nav').innerHTML=TABS.filter(([k])=>tabOk(k)).map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('')}
+function go(t){tab=t;render()}
+function render(){
+  if(!V||!S)return;if(!tabOk(tab))tab='dash';renderNav();const r=calc();let h='';
+  if(tab==='dash')h=dash(r);else if(tab==='zakat')h=zakatView(r);else if(tab==='set')h=settingsView();else if(tab==='income')h=incomeView();else if(tab==='expense')h=expenseView();else if(tab==='stats')h=statsView();else if(tab==='users')h=usersView();else h=listView(tab);
+  if(missing.size&&tab!=='set')h=`<div class="note">⚠ لم تُدخل سعر صرف للعملات: ${[...missing].map(esc).join('، ')} — تُحسب بقيمة صفر حتى تضبطها من «الإعدادات».</div>`+h;
+  if(V.missing&&V.missing.length)h=`<div class="note">⚠ لم تُفتح بعض الأقسام (${V.missing.map(s=>esc(SEC_NAME[s])).join('، ')}) لأن ملفاتها لم تُختر بعد. <button class="btn sm" onclick="repick()">اختيار الملفات من Drive</button></div>`+h;
+  document.getElementById('main').innerHTML=h;hydrate(document.getElementById('main'));
+}
+function dash(r){
+  const st=(l,v,c='')=>`<div class="card stat"><div class="l">${l}</div><div class="v ${c}">${F(v)} <small>${esc(S.settings.base)}</small></div></div>`;
+  const nw=new Date(),fl=monthFlow(nw.getFullYear(),nw.getMonth()),outg=fl.expT+fl.instT;
+  const up=S.items.liability.filter(i=>i.nextDue&&!isDone(i)).sort((a,b)=>a.nextDue.localeCompare(b.nextDue)).slice(0,5);
+  return partialNote(SECS.filter(s=>s!=='settings'))+`<div class="grid">${st('إجمالي الأصول',r.assets,'good')}${st('إجمالي الالتزامات',r.liab,'badc')}${st('صافي الثروة',r.net,r.net>=0?'good':'badc')}${st('متوسط الأقساط شهريًا',r.monthly)}${st('إيجارات شهرية',r.rent)}${st(r.reached?'الزكاة المستحقة':'الزكاة',r.due,'good')}</div>
+  <div class="grid">${st('دخل هذا الشهر',fl.incT,'good')}${st('مصروفات هذا الشهر (مع الأقساط)',outg,'badc')}${st('صافي هذا الشهر',fl.incT-outg,fl.incT-outg>=0?'good':'badc')}</div>
+  <div class="grid"><div class="card"><b>توزيع الأصول</b>${Object.keys(CATS).filter(c=>c!=='liability').map(c=>{const p=r.assets?r.tot[c]/r.assets*100:0;return `<div class="line"><span>${CATS[c].icon} ${CATS[c].title}</span><span>${F(r.tot[c])} <span class="tag">${p.toFixed(0)}%</span></span></div>`}).join('')}</div>
+  <div class="card"><b>أقرب الاستحقاقات</b>${up.length?up.map(i=>`<div class="line"><span>${esc(i.name)}</span><span>${F(toBase(i.monthly||i.total,i.cur))} — ${dueTag(i)}</span></div>`).join(''):'<div class="empty">لا توجد استحقاقات مسجلة</div>'}</div></div>
+  ${!r.priceOk?'<div class="note">لحساب الزكاة أدخل سعر جرام الذهب (عيار 24) من «الإعدادات».</div>':''}`;
+}
+function goldPrice(){
+  const s=S.settings,g=+s.gold24||0,age=s.priceDate?-daysTo(s.priceDate):null;
+  return `<div class="card" style="margin-bottom:12px"><b>سعر الذهب (يُدخل يدويًا، يعمل بدون إنترنت)</b>
+  <div class="row2"><div><label>عيار 21 — ${esc(s.base)} / جرام</label><input id="qg21" type="number" step="any" value="${g?+(g*21/24).toFixed(2):''}" ${canE('settings')?'':'disabled'}></div>
+  <div><label>عيار 24 (يُحسب من عيار 21)</label><input disabled value="${g?F(g):''}"></div></div>
+  <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${canE('settings')?'<button class="btn" onclick="quickGold()">تحديث السعر</button>':''}
+  <span style="color:var(--mut);font-size:13px">${s.priceDate?'آخر تحديث: '+esc(s.priceDate)+(age>=7?' — ⚠ قديم، حدّثه':''):'لم يُحدَّد السعر بعد'}</span></div></div>`;
+}
+function quickGold(){if(!canE('settings'))return;const v=+document.getElementById('qg21').value;if(!(v>0)){alert('اكتب سعرًا صحيحًا');return}S.settings.gold24=v*24/21;S.settings.priceDate=today();save();render()}
+function listView(c){
+  const C=CATS[c],items=S.items[c];
+  return (c==='gold'?goldPrice():'')+`<div class="bar"><h2>${C.icon} ${C.title}</h2>${canE(c)?`<button class="btn" onclick="openForm('${c}')">+ إضافة</button>`:'<span class="tag">عرض فقط</span>'}</div>
+  ${items.length?`<table><tr>${C.cols.map(x=>`<th>${x[0]}</th>`).join('')}<th>صور</th><th>زكاة؟</th><th></th></tr>
+  ${items.map(i=>`<tr>${C.cols.map(x=>`<td>${x[1](i)}</td>`).join('')}<td>${thumbs(c,i)}</td><td>${c==='liability'?(i.deduct?'<span class="tag g">يُخصم</span>':'—'):(i.zakat?'<span class="tag g">نعم</span>':'<span class="tag">لا</span>')}</td>
+  <td style="white-space:nowrap">${canE(c)?`${c==='liability'&&canE('expense')?((isDone(i)?'':`<button class="btn sm" onclick="payLiab('${i.id}')">✔ تم الدفع</button> `)+((i.pays||[]).length?`<button class="btn sec sm" onclick="undoPay('${i.id}')" title="تراجع عن آخر سداد">↩</button> `:'')):''}<button class="btn sec sm" onclick="openForm('${c}','${i.id}')">تعديل</button> <button class="btn del sm" onclick="delItem('${c}','${i.id}')">حذف</button>`:''}</td></tr>`).join('')}
+  <tr><td colspan="${C.cols.length+3}"><b>الإجمالي: ${F(calc().tot[c])} ${esc(S.settings.base)}</b></td></tr></table>`:'<div class="card empty">لا يوجد شيء هنا بعد. اضغط «إضافة».</div>'}`;
+}
+function zakatView(r){
+  const s=S.settings,b=esc(s.base);
+  let verdict='';
+  if(!r.priceOk)verdict='<div class="note">أدخل سعر جرام الذهب (أو الفضة حسب الأساس المختار) في «الإعدادات» لمعرفة النصاب.</div>';
+  else if(r.reached)verdict=`<div class="note ok"><div>الزكاة المستحقة (${s.rate}%)</div><div class="big">${F(r.due)} ${b}</div><div>المدفوع هذا العام: ${F(s.paid)} — المتبقي: <b>${F(r.remain)} ${b}</b></div></div>`;
+  else verdict=`<div class="note">وعاء الزكاة أقل من النصاب، فلا زكاة عليك الآن (ما لم يبلغ النصاب ويحول عليه الحول).</div>`;
+  let hawl='';if(r.priceOk&&s.priceDate&&-daysTo(s.priceDate)>=7)verdict+=`<div class="note">⚠ سعر الذهب آخر تحديث له ${esc(s.priceDate)} — حدّثه لنتيجة أدق.</div>`;
+  if(s.hawl){
+    const d=new Date(s.hawl+'T00:00:00');const n=new Date();const nx=new Date(n.getFullYear(),d.getMonth(),d.getDate());
+    if(nx<new Date(today()+'T00:00:00'))nx.setFullYear(nx.getFullYear()+1);
+    const days=Math.round((nx-new Date(today()+'T00:00:00'))/864e5);
+    let hj='';try{hj=d.toLocaleDateString('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'})}catch(e){}
+    hawl=`<div class="card" style="margin-bottom:12px">📅 تاريخ بداية الحول: ${esc(s.hawl)} ${hj?`(${hj})`:''}<br>بقي على موعد الإخراج التقريبي: <b>${days} يوم</b> (حسب التقويم الميلادي)</div>`;
+  }
+  const L=(l,v,neg)=>`<div class="line"><span>${l}</span><b class="${neg?'badc':''}">${neg?'−':''}${F(v)}</b></div>`;
+  return partialNote(['cash','gold','invest','property','receivable','liability','settings'])+`<div class="bar"><h2>🕌 حساب الزكاة</h2><button class="btn sec" onclick="window.print()">🖨 طباعة</button></div>
+  ${verdict}${hawl}
+  <div class="card">${L('النقد والحسابات',r.z.cash)}${L('الذهب والفضة',r.z.gold)}${L('الاستثمارات والتجارة',r.z.invest)}${L('عقارات التجارة',r.z.property)}${L('ديون مرجوة السداد لك',r.z.receivable)}
+  <div class="line"><b>إجمالي الأموال الزكوية</b><b>${F(r.gross)}</b></div>${L('الديون المخصومة (حسب طريقة الإعدادات)',r.deduct,true)}
+  <div class="line"><b>الوعاء الخاضع للزكاة</b><b>${F(r.base)} ${b}</b></div>
+  <div class="line"><span>النصاب (${s.nisab==='gold'?'85 جم ذهب عيار 24':'595 جم فضة'})</span><b>${F(r.nisab)} ${b}</b></div></div>
+  <div class="note" style="margin-top:12px">ملاحظات: الزكاة 2.5% على ما بلغ النصاب وحال عليه الحول. السكن الشخصي والسيارة والأثاث لا زكاة فيها. العقار المعد للتجارة تُزكّى قيمته. العقار المؤجر تُزكّى إيراداته (إذا بقيت في حسابك). حلي الذهب للاستعمال الشخصي فيه خلاف بين العلماء فتحكّم فيه بخانة «يدخل في الزكاة». هذه حاسبة مساعدة، وللفتوى في حالتك راجع دار الإفتاء أو عالمًا موثوقًا.</div>`;
+}
+function settingsView(){
+  const s=S.settings;
+  return `<div class="bar"><h2>⚙ الإعدادات</h2></div>
+  <fieldset style="border:0;padding:0;margin:0" ${canE('settings')?'':'disabled'}><div class="card"><div class="row2"><div><label>العملة الأساسية</label><input id="s_base" value="${esc(s.base)}"></div>
+  <div><label>نسبة الزكاة %</label><input id="s_rate" type="number" step="0.1" value="${s.rate}"></div>
+  <div><label>سعر جرام الذهب عيار 21 (بالعملة الأساسية)</label><input id="s_gold21" type="number" step="any" value="${s.gold24?+(s.gold24*21/24).toFixed(2):''}"></div><div><label>سعر جرام الذهب عيار 24 (عدّل أيًا منهما والآخر يُحسب)</label><input id="s_gold" type="number" step="any" value="${s.gold24?+(+s.gold24).toFixed(2):''}"></div>
+  <div><label>سعر جرام الفضة (بالعملة الأساسية)</label><input id="s_silver" type="number" step="any" value="${s.silver||''}"></div>
+  <div><label>أساس النصاب</label><select id="s_nisab"><option value="gold" ${s.nisab==='gold'?'selected':''}>الذهب (85 جم)</option><option value="silver" ${s.nisab==='silver'?'selected':''}>الفضة (595 جم)</option></select></div>
+  <div><label>تاريخ بداية الحول</label><input id="s_hawl" type="date" value="${esc(s.hawl)}"></div>
+  <div><label>زكاة دفعتها هذا العام (من المستحق)</label><input id="s_paid" type="number" step="any" value="${s.paid||''}"></div>
+  <div><label>خصم الديون من وعاء الزكاة</label><select id="s_liab"><option value="year" ${s.liabMode==='year'?'selected':''}>أقساط 12 شهرًا القادمة (الافتراضي)</option><option value="due" ${s.liabMode==='due'?'selected':''}>المستحق حاليًا فقط</option><option value="all" ${s.liabMode==='all'?'selected':''}>كامل الدين المتبقي</option><option value="none" ${s.liabMode==='none'?'selected':''}>لا أخصم شيئًا</option></select></div></div>
+  <label style="margin-top:16px"><b>أسعار الصرف</b> (كم تساوي وحدة العملة بالعملة الأساسية)</label>
+  <div class="row2" id="rates">${Object.keys(s.rates).map(k=>`<div><label>${esc(k)}</label><input type="number" step="any" data-cur="${esc(k)}" value="${s.rates[k]||''}"></div>`).join('')}</div>
+  <div class="row2" style="margin-top:8px"><div><label>إضافة عملة (رمزها)</label><input id="s_newcur" placeholder="مثال: KWD"></div></div>
+  <div style="margin-top:16px"><button class="btn" onclick="saveSettings()">حفظ الإعدادات</button></div></div></fieldset>
+  <div class="card" style="margin-top:12px"><b>🔐 الحساب والأمان</b>
+  <p style="color:var(--mut);margin:6px 0">الحساب: <b dir="ltr">${esc(G.email)}</b> — ${V.isOwner?'مالك الخزنة':'مستخدم'}. البيانات مشفّرة قبل أن تغادر جهازك، ويُقفل البرنامج تلقائيًا بعد 15 دقيقة بلا نشاط.</p>
+  <div>${SECS.map(s=>`<span class="tag ${canE(s)?'g':canR(s)?'':'r'}">${esc(SEC_NAME[s])}: ${V.role[s]==='owner'?'مالك':V.role[s]==='edit'?'تعديل':V.role[s]==='view'?'عرض':'—'}</span>`).join(' ')}</div>
+  <div class="row2" style="margin-top:12px"><div><label>كلمة المرور الحالية</label><input id="cp0" type="password" autocomplete="current-password"></div><div></div>
+  <div><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input id="cp1" type="password" autocomplete="new-password"></div>
+  <div><label>تأكيد الجديدة</label><input id="cp2" type="password" autocomplete="new-password"></div></div>
+  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="changePw()">تغيير كلمة المرور</button>${V.isOwner?'<button class="btn sec" onclick="newRecovery()">كود استرجاع جديد</button>':''}<button class="btn sec" onclick="repick()">📂 اختيار الملفات من Drive</button><button class="btn del" onclick="signOut()">تسجيل الخروج</button></div></div>
+  <div class="card" style="margin-top:12px"><b>📱 هذا الجهاز</b>
+  <label>إغلاق الجلسة تلقائيًا بعد عدم الاستخدام</label><select onchange="setIdle(this.value)">${IDLE_OPTS.map(([m,t])=>`<option value="${m}" ${m===idleMin()?'selected':''}>${t}</option>`).join('')}</select>
+  <div style="margin-top:10px">${bioOK()?(bioHas()?'<span class="tag g">✓ البصمة مفعّلة على هذا الجهاز</span> <button class="btn sec sm" onclick="bioDisable()">إلغاء البصمة</button>':'<button class="btn" onclick="bioEnable()">🖐 تفعيل الفتح بالبصمة</button>'):'<div class="note">هذا المتصفح لا يدعم الفتح بالبصمة.</div>'}</div>
+  <div class="note" style="margin-top:8px">الإعدادان خاصان بهذا الجهاز فقط. عند الإغلاق التلقائي تحتاج كلمة المرور أو البصمة فقط.</div></div>
+  <div class="card" style="margin-top:12px"><b>بياناتك</b><p style="color:var(--mut)">البيانات والصور محفوظة مشفّرة على Google Drive الخاص بالمالك، وتتزامن بين المستخدمين تلقائيًا. زر «نسخة احتياطية مشفّرة» أعلى الصفحة ينزّل نسخة (للأقسام المتاحة لصلاحيتك) بكلمة مرور تختارها، واحتفظ بها خارج Drive أيضًا. فقدان كلمة المرور أو كود الاسترجاع يعني أن الملفات المشفّرة لا تُفتح إطلاقًا.</p></div>`;
+}
+function saveSettings(){
+  if(!canE('settings'))return;
+  const g=id=>document.getElementById(id),s=S.settings;
+  s.base=(g('s_base').value.trim().toUpperCase())||'EGP';
+  s.rate=+g('s_rate').value||2.5;
+  const o24=+(+s.gold24||0).toFixed(2),o21=+((+s.gold24||0)*21/24).toFixed(2),n24=+g('s_gold').value||0,n21=+g('s_gold21').value||0;
+  let ng=+s.gold24||0;if(n21!==o21&&n24===o24)ng=n21*24/21;else if(n24!==o24)ng=n24;
+  const ns=+g('s_silver').value||0;
+  if(ng!==(+s.gold24||0)||ns!==(+s.silver||0))s.priceDate=today();
+  s.gold24=ng;s.silver=ns;
+  s.nisab=g('s_nisab').value;s.hawl=g('s_hawl').value;s.paid=+g('s_paid').value||0;s.liabMode=g('s_liab').value;
+  document.querySelectorAll('#rates input').forEach(i=>s.rates[i.dataset.cur]=+i.value||0);
+  const n=g('s_newcur').value.trim().toUpperCase();if(n&&!(n in s.rates)&&n!==s.base)s.rates[n]=0;
+  delete s.rates[s.base];
+  save();render();alert('تم الحفظ');
+}
+
+/* ---------- الدخل والمصروفات والإحصائيات ---------- */
+const EXTRA={income:{title:'دخل',icon:'💵'},expense:{title:'مصروف',icon:'🧾'}};
+const INC_TYPES=['راتب','بونص / مكافأة','ساعات إضافية / أوفر تايم','حوافز / عمولة','إيجار','عمل حر / جانبي','معاش / دعم','أخرى'];
+const EXP_CATS=['طعام وبقالة','مواصلات وبنزين','فواتير (كهرباء / ماء / غاز)','إنترنت وموبايل','إيجار / سكن','تعليم ومدارس','صحة وعلاج','ملابس','ترفيه وخروج','هدايا ومناسبات','صدقات','صيانة وإصلاحات','أخرى'];
+let selMonth=today().slice(0,7),incInst=true,lastCat=EXP_CATS[0];
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const ym=k=>{const [y,m]=k.split('-').map(Number);return [y,m-1]};
+const mkey=(Y,M)=>{const d=new Date(Y,M,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+function monthLabel(k,short){const [y,m]=ym(k);try{return new Date(y,m,1).toLocaleDateString('ar-EG-u-nu-latn',short?{month:'short',year:'2-digit'}:{month:'long',year:'numeric'})}catch(e){return k}}
+function shiftMonth(d){const [y,m]=ym(selMonth);selMonth=mkey(y,m+d);render()}
+function setMonth(v){if(v){selMonth=v;render()}}
+const monthNav=()=>`<div class="mnav noprint"><button class="btn sec sm" onclick="shiftMonth(-1)">السابق</button><input type="month" value="${selMonth}" onchange="setMonth(this.value)"><button class="btn sec sm" onclick="shiftMonth(1)">التالي</button></div>`;
+/* عدد مرات الاستحقاق داخل شهر معيّن */
+function occInMonth(start,iv,end,Y,M,maxN){
+  if(!start)return 0;
+  const [y,m,d]=start.split('-').map(Number);
+  const mi=(Y-y)*12+(M-(m-1));
+  if(mi<0)return 0;
+  if(!iv)return mi===0?1:0;
+  if(mi%iv!==0)return 0;
+  if(maxN&&mi/iv>=maxN)return 0;
+  if(end){const dim=new Date(Y,M+1,0).getDate();if(new Date(Y,M,Math.min(d,dim))>new Date(end+'T00:00:00'))return 0}
+  return 1;
+}
+function monthFlow(Y,M){
+  const k=mkey(Y,M),inc={},exp={};let incT=0,expT=0,instT=0;
+  for(const i of S.items.income){
+    const n=occInMonth(i.start,ivl(i),i.end,Y,M);
+    if(n){const v=toBase(i.amount,i.cur)*n,t=i.itype||'أخرى';incT+=v;inc[t]=(inc[t]||0)+v}
+  }
+  for(const e of S.items.expense){
+    if((e.date||'').slice(0,7)===k){const v=(+e.fx>0&&e.cur!==S.settings.base)?(+e.amount||0)*e.fx:toBase(e.amount,e.cur),c=e.cat||'أخرى';expT+=v;exp[c]=(exp[c]||0)+v}
+  }
+  for(const l of S.items.liability){
+    const amt=+l.monthly;if(!(amt>0)||!l.nextDue||isDone(l))continue;
+    const once=isOnce(l);let maxN=0;
+    if(!once&&!l.endDate&&+l.total>0)maxN=Math.max(1,Math.ceil(+l.total/amt));
+    const n=occInMonth(l.nextDue,once?0:ivl(l),once?'':l.endDate,Y,M,maxN);
+    if(n)instT+=toBase(l.monthly,l.cur)*n;
+  }
+  return {k,inc,incT,exp,expT,instT};
+}
+function incomeFields(it){
+  const once=isOnce(it);
+  const f=[{k:'name',l:'الاسم (مثال: راتب الشركة، بونص نهاية السنة)',t:'text'},
+    {k:'itype',l:'النوع',t:'sel',o:INC_TYPES,d:'راتب'},
+    {k:'rec',l:'دوري أم لمرة واحدة؟',t:'sel',o:['متكرر','مرة واحدة'],d:'متكرر',re:'rec'}];
+  if(!once){
+    f.push({k:'freq',l:'التكرار (المدة بين كل استلام)',t:'sel',o:Object.keys(FREQ),d:'شهري',re:'freq'});
+    if(it.freq==='مدة مخصصة')f.push({k:'every',l:'المدة بين كل استلامين بالشهور',t:'num'});
+  }
+  f.push({k:'amount',l:once?'المبلغ':'المبلغ في كل مرة',t:'num'},{k:'cur',l:'العملة',t:'cur'},
+    {k:'start',l:once?'تاريخ الاستلام':'تاريخ أول استلام (أو القادم)',t:'date'});
+  if(!once)f.push({k:'end',l:'تاريخ التوقف (اختياري — اتركه فارغًا لو مستمر)',t:'date'});
+  return f;
+}
+const PAY_CAT='أقساط والتزامات (سداد)';if(!EXP_CATS.includes(PAY_CAT))EXP_CATS.push(PAY_CAT);
+const isDone=i=>!!(i.paid||i.done);
+function addMonthsKeep(ds,n,day){const [y,m,d]=ds.split('-').map(Number),D=day||d,t=m-1+n,Y=y+Math.floor(t/12),Mo=((t%12)+12)%12,dim=new Date(Y,Mo+1,0).getDate();return `${Y}-${String(Mo+1).padStart(2,'0')}-${String(Math.min(D,dim)).padStart(2,'0')}`}
+const LOCS=['القاهرة','الرياض','الإسكندرية'];
+const expBase=e=>(+e.fx>0&&e.cur!==S.settings.base)?(+e.amount||0)*e.fx:toBase(e.amount,e.cur);
+const CUR_COMMON=['USD','EUR','SAR','AED','GBP','KWD','QAR','BHD','OMR','JOD','TRY','CHF','CAD'];
+const curList=()=>[...new Set([S.settings.base,...Object.keys(S.settings.rates),...CUR_COMMON])];
+const expenseFields=()=>[{k:'date',l:'التاريخ',t:'date'},{k:'cat',l:'التصنيف',t:'sel',o:EXP_CATS,d:EXP_CATS[0]},{k:'loc',l:'الموقع',t:'sel',o:LOCS,d:LOCS[0]},{k:'amount',l:'المبلغ',t:'num'},{k:'cur',l:'العملة (أي عملة: اكتب الرمز مثل USD)',t:'curx'},{k:'fx',l:'سعر الصرف لهذا المصروف إلى العملة الأساسية (اختياري — يتجاوز سعر الإعدادات)',t:'num'},{k:'note',l:'ملاحظة (اختياري)',t:'text'}];
+
+function incomeView(){
+  const n=new Date(),Y=n.getFullYear(),M=n.getMonth();
+  const items=S.items.income.slice().sort((a,b)=>(b.start||'').localeCompare(a.start||''));
+  let tot=0;
+  const rows=items.map(i=>{
+    const v=occInMonth(i.start,ivl(i),i.end,Y,M)*toBase(i.amount,i.cur);tot+=v;
+    return `<tr><td>${esc(i.name)}</td><td>${esc(i.itype||'—')}</td><td>${esc(freqLabel(i))}</td><td>${F(i.amount)} ${esc(i.cur)}</td><td>${esc(i.start||'—')}</td><td>${(!isOnce(i)&&i.end)?esc(i.end):'—'}</td><td>${v?F(v):'—'}</td><td>${thumbs('income',i)}</td>
+    <td style="white-space:nowrap">${canE('income')?`<button class="btn sec sm" onclick="openForm('income','${i.id}')">تعديل</button> <button class="btn del sm" onclick="delItem('income','${i.id}')">حذف</button>`:''}</td></tr>`;
+  }).join('');
+  return `<div class="bar"><h2>💵 الدخل</h2>${canE('income')?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="openForm('income',null,{rec:'متكرر',itype:'راتب'})">+ دخل دوري (راتب...)</button><button class="btn sec" onclick="openForm('income',null,{rec:'مرة واحدة',itype:'بونص / مكافأة',start:today()})">+ دخل لمرة واحدة (بونص / أوفر تايم)</button></div>`:''}</div>
+  <div class="note">سجّل الراتب كدخل دوري بتاريخ أول استلام. أما البونص والساعات الإضافية فسجّلها «لمرة واحدة» بتاريخ استلامها. لو زاد الراتب، أوقف القديم بتاريخ التوقف وأضف الجديد.</div>
+  ${items.length?`<table><tr><th>الاسم</th><th>النوع</th><th>التكرار</th><th>المبلغ</th><th>البداية / التاريخ</th><th>التوقف</th><th>هذا الشهر</th><th>صور</th><th></th></tr>${rows}
+  <tr><td colspan="9"><b>المتوقع هذا الشهر: ${F(tot)} ${esc(S.settings.base)}</b></td></tr></table>`:'<div class="card empty">لم تسجل دخلًا بعد.</div>'}`;
+}
+function payLiab(id){
+  if(!canE('liability')||!canE('expense'))return alert('تحتاج صلاحية تعديل «الالتزامات» و«المصروفات» معًا');
+  const l=S.items.liability.find(x=>x.id===id);if(!l||isDone(l))return;
+  const def=+l.monthly>0?+l.monthly:(+l.total||'');
+  const a=prompt('المبلغ المدفوع ('+l.cur+') — '+l.name,def);if(a===null)return;
+  const amt=+a;if(!(amt>0))return alert('اكتب مبلغًا صحيحًا');
+  const t=today(),eid=newId(),snap={due:l.nextDue||'',total:l.total===undefined?null:l.total,day:l.dueDay||null};
+  S.items.expense.push({id:eid,date:t,cat:PAY_CAT,loc:window.__lloc||LOCS[0],amount:amt,cur:l.cur,note:'سداد: '+l.name,name:l.name,liab:l.id,photos:[]});
+  (l.pays=l.pays||[]).push({d:t,amt,eid,snap});
+  if(isOnce(l)){l.paid=true}
+  else{
+    const day=l.dueDay||(l.nextDue?+l.nextDue.split('-')[2]:null);
+    if(!l.endDate&&+l.total>0){l.total=Math.max(0,+l.total-amt);if(l.total<=0)l.done=true}
+    if(day)l.dueDay=day;
+    l.nextDue=addMonthsKeep(l.nextDue||t,ivl(l),day);
+    if(l.endDate&&l.nextDue>l.endDate)l.done=true;
+  }
+  save();render();
+}
+function undoPay(id){
+  if(!canE('liability')||!canE('expense'))return;
+  const l=S.items.liability.find(x=>x.id===id);if(!l||!(l.pays||[]).length)return;
+  const p=l.pays[l.pays.length-1];
+  if(!confirm('التراجع عن آخر سداد ('+F(p.amt)+' بتاريخ '+p.d+')؟ سيُحذف من المصروفات.'))return;
+  l.pays.pop();S.items.expense=S.items.expense.filter(e=>e.id!==p.eid);
+  l.nextDue=p.snap.due;if(p.snap.total===null)delete l.total;else l.total=p.snap.total;
+  if(p.snap.day)l.dueDay=p.snap.day;else delete l.dueDay;
+  l.paid=false;l.done=false;save();render();
+}
+function dueLiabCard(){
+  if(!canR('liability'))return '';
+  const L=S.items.liability.filter(l=>!isDone(l)).sort((a,b)=>(a.nextDue||'9999').localeCompare(b.nextDue||'9999'));
+  if(!L.length)return '';
+  const can=canE('liability')&&canE('expense');
+  return `<div class="card" style="margin-bottom:12px"><b>📉 الالتزامات عليّا${can?' — اضغط «تم الدفع» عند السداد':''}</b>${L.map(l=>`<div class="line" style="gap:8px;align-items:center;flex-wrap:wrap"><span>${esc(l.name)} <span class="tag">${F(+l.monthly>0?l.monthly:liabTotal(l))} ${esc(l.cur)}</span> ${dueTag(l)}</span>${can?`<button class="btn sm" onclick="payLiab('${l.id}')">✔ تم الدفع</button>`:''}</div>`).join('')}<div class="note" style="margin-top:8px">عند الضغط يُسجَّل المبلغ كمصروف اليوم، ويتحرك القسط لموعده التالي (أو يُقفل كمسدد)، ويظهر في المصروفات والإحصائيات.</div></div>`;
+}
+function quickExpense(){
+  if(!canE('expense'))return;
+  const g=id=>document.getElementById(id).value;
+  const amt=+g('qe_amt'),cat=g('qe_cat'),date=g('qe_date'),note=g('qe_note').trim();
+  if(!(amt>0))return alert('اكتب المبلغ');
+  if(!date)return alert('اختر التاريخ');
+  lastCat=cat;selMonth=date.slice(0,7);
+  const base=S.settings.base,ccy=(g('qe_cur').trim().toUpperCase()||base),fx=+g('qe_fx')||0;
+  if(ccy!==base&&!(fx>0)&&!rate(ccy))return alert('اكتب سعر صرف '+ccy+' إلى '+base+' (أو أضفه في الإعدادات)');
+  const loc=g('qe_loc')||LOCS[0];window.__lloc=loc;
+  window.__lcur=ccy;window.__lfx=ccy===base?'':g('qe_fx');
+  const it={id:newId(),date,cat,loc,amount:amt,cur:ccy,note,name:cat,photos:[]};if(ccy!==base&&fx>0)it.fx=fx;
+  S.items.expense.push(it);
+  save();render();setTimeout(()=>{const e=document.getElementById('qe_amt');if(e)e.focus()},0);
+}
+function expenseView(){
+  const [Y,M]=ym(selMonth),f=monthFlow(Y,M),pf=monthFlow(...ym(mkey(Y,M-1)));
+  const list=S.items.expense.filter(e=>(e.date||'').slice(0,7)===selMonth).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const now=new Date(),isCur=selMonth===mkey(now.getFullYear(),now.getMonth());
+  const days=isCur?now.getDate():new Date(Y,M+1,0).getDate();
+  const defDate=isCur?today():selMonth+'-01';
+  const cats=Object.entries(f.exp).sort((a,b)=>b[1]-a[1]);
+  const chg=pf.expT>0?((f.expT-pf.expT)/pf.expT*100):null;
+  const b=esc(S.settings.base);
+  return `<div class="bar"><h2>🧾 المصروفات — ${esc(monthLabel(selMonth))}</h2>${monthNav()}</div>
+  ${canE('expense')?`<div class="card" style="margin-bottom:12px"><form class="qgrid" onsubmit="event.preventDefault();quickExpense()">
+   <div><label>التاريخ</label><input type="date" id="qe_date" value="${defDate}"></div>
+   <div><label>التصنيف</label><select id="qe_cat">${EXP_CATS.map(c=>`<option ${c===lastCat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+   <div><label>الموقع</label><select id="qe_loc">${LOCS.map(l=>`<option ${l===(window.__lloc||LOCS[0])?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
+   <div><label>المبلغ</label><input type="number" step="any" min="0" id="qe_amt" inputmode="decimal"></div>
+   <div><label>العملة</label><input id="qe_cur" list="curlist" dir="ltr" value="${esc(window.__lcur||S.settings.base)}"><datalist id="curlist">${curList().map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>
+   <div><label>سعر الصرف (اختياري)</label><input type="number" step="any" min="0" id="qe_fx" inputmode="decimal" placeholder="إلى ${b}" value="${esc(window.__lfx||'')}"></div>
+   <div><label>ملاحظة (اختياري)</label><input id="qe_note"></div>
+   <div><button class="btn" style="width:100%">+ إضافة</button></div></form></div>`:''}
+  ${dueLiabCard()}
+  <div class="grid"><div class="card stat"><div class="l">إجمالي مصروفات الشهر</div><div class="v badc">${F(f.expT)} <small>${b}</small></div></div>
+  <div class="card stat"><div class="l">عدد العمليات</div><div class="v">${list.length}</div></div>
+  <div class="card stat"><div class="l">متوسط الصرف اليومي</div><div class="v">${F(f.expT/Math.max(1,days))} <small>${b}</small></div></div>
+  <div class="card stat"><div class="l">مقارنة بالشهر السابق</div><div class="v ${chg===null?'':chg>0?'badc':'good'}">${chg===null?'—':(chg>0?'▲ ':'▼ ')+Math.abs(chg).toFixed(0)+'%'}</div></div></div>
+  ${list.length?(()=>{const lm={};for(const e of list){const k=e.loc||'غير محدد';lm[k]=(lm[k]||0)+expBase(e)}return `<div class="card" style="margin-bottom:12px"><b>حسب الموقع</b>${Object.entries(lm).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="line"><span>📍 ${esc(k)}</span><span>${F(v)} ${b}</span></div>`).join('')}</div>`})():''}
+  ${cats.length?`<div class="card" style="margin-bottom:12px"><b>حسب التصنيف</b>${cats.map(([c,v])=>{const p=f.expT?v/f.expT*100:0;return `<div class="line"><span>${esc(c)}</span><span>${F(v)} <span class="tag">${p.toFixed(0)}%</span></span></div><div class="meter"><i style="width:${p}%"></i></div>`}).join('')}</div>`:''}
+  ${list.length?`<table><tr><th>التاريخ</th><th>التصنيف</th><th>الموقع</th><th>ملاحظة</th><th>المبلغ</th><th>صور</th><th></th></tr>${list.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.cat)}</td><td>${esc(e.loc||'—')}</td><td>${esc(e.note||'')}</td><td>${F(e.amount)} ${esc(e.cur)}${(e.cur!==S.settings.base)?` <small style="color:var(--mut)">≈ ${F((+e.fx>0?e.amount*e.fx:toBase(e.amount,e.cur)))} ${esc(S.settings.base)}</small>`:''}</td><td>${thumbs('expense',e)}</td><td style="white-space:nowrap">${canE('expense')?`<button class="btn sec sm" onclick="openForm('expense','${e.id}')">تعديل</button> <button class="btn del sm" onclick="delItem('expense','${e.id}')">حذف</button>`:''}</td></tr>`).join('')}</table>`:'<div class="card empty">لا توجد مصروفات في هذا الشهر. أضف أول مصروف من النموذج أعلاه.</div>'}`;
+}
+function statsView(){
+  const [Y,M]=ym(selMonth),f=monthFlow(Y,M),b=esc(S.settings.base);
+  const paidL=S.items.expense.filter(e=>e.liab&&(e.date||'').slice(0,7)===selMonth).reduce((a,e)=>a+expBase(e),0);
+  const inst=incInst?f.instT:0,out=f.expT+inst,net=f.incT-out,rate=f.incT>0?net/f.incT*100:null;
+  const st=(l,v,c='')=>`<div class="card stat"><div class="l">${l}</div><div class="v ${c}">${F(v)} <small>${b}</small></div></div>`;
+  const rowsOf=(o,tot)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const p=tot?v/tot*100:0;return `<div class="line"><span>${esc(k)}</span><span>${F(v)} <span class="tag">${p.toFixed(0)}%</span></span></div>`}).join('')||'<div class="empty">لا توجد بيانات</div>';
+  const expRows=Object.assign({},f.exp);if(incInst&&f.instT)expRows['أقساط (من الالتزامات)']=f.instT;
+  const ms=[];for(let k=11;k>=0;k--){const fl=monthFlow(Y,M-k),o=fl.expT+(incInst?fl.instT:0);ms.push({k:fl.k,inc:fl.incT,out:o,exp:fl.expT,inst:fl.instT})}
+  const mx=Math.max(1,...ms.map(x=>Math.max(x.inc,x.out)));
+  const act=ms.filter(x=>x.inc>0||x.out>0),avg=a=>act.length?a/act.length:0;
+  return partialNote(['income','expense','liability','settings'])+`<div class="bar"><h2>📅 الإحصائيات — ${esc(monthLabel(selMonth))}</h2><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${monthNav()}<button class="btn sec noprint" onclick="window.print()">🖨 طباعة</button></div></div>
+  <label class="noprint" style="color:var(--ink);margin:0 0 10px"><input type="checkbox" ${incInst?'checked':''} onchange="incInst=this.checked;render()">تضمين الأقساط المستحقة في هذا الشهر (من صفحة «الالتزامات») ضمن المصروفات</label>
+  <div class="grid">${st('الدخل',f.incT,'good')}${st('المصروفات المسجلة',f.expT,'badc')}${paidL?st('منها مسدد من الالتزامات',paidL,'badc'):''}${incInst?st('أقساط مستحقة',f.instT,'badc'):''}${st('إجمالي الصادر',out,'badc')}${st('الصافي (المتبقي)',net,net>=0?'good':'badc')}<div class="card stat"><div class="l">نسبة الادخار</div><div class="v ${rate===null?'':rate>=0?'good':'badc'}">${rate===null?'—':rate.toFixed(0)+'%'}</div></div></div>
+  <div class="grid"><div class="card"><b>الدخل حسب النوع</b>${rowsOf(f.inc,f.incT)}</div><div class="card"><b>المصروفات حسب التصنيف</b>${rowsOf(expRows,out)}</div></div>
+  <div class="card" style="margin-bottom:12px"><b>آخر 12 شهرًا</b>
+   <div class="legend"><span><i style="background:var(--pri)"></i>الدخل</span><span><i style="background:var(--bad)"></i>الصادر</span></div>
+   <div class="chart">${ms.map(x=>`<div class="mcol ${x.k===selMonth?'sel':''}" title="${esc(monthLabel(x.k))} — دخل ${F(x.inc)} / صادر ${F(x.out)}"><div class="bars"><i class="b in" style="height:${x.inc/mx*100}%"></i><i class="b out" style="height:${x.out/mx*100}%"></i></div><small>${esc(monthLabel(x.k,true))}</small></div>`).join('')}</div></div>
+  <table><tr><th>الشهر</th><th>الدخل</th><th>مصروفات مسجلة</th>${incInst?'<th>أقساط</th>':''}<th>الصافي</th></tr>
+  ${ms.slice().reverse().map(x=>{const n=x.inc-x.out;return `<tr ${x.k===selMonth?'style="font-weight:700"':''}><td>${esc(monthLabel(x.k))}</td><td>${F(x.inc)}</td><td>${F(x.exp)}</td>${incInst?`<td>${F(x.inst)}</td>`:''}<td class="${n>=0?'good':'badc'}">${F(n)}</td></tr>`}).join('')}
+  <tr><td><b>المتوسط الشهري</b></td><td><b>${F(avg(ms.reduce((a,x)=>a+x.inc,0)))}</b></td><td><b>${F(avg(ms.reduce((a,x)=>a+x.exp,0)))}</b></td>${incInst?`<td><b>${F(avg(ms.reduce((a,x)=>a+x.inst,0)))}</b></td>`:''}<td><b>${F(avg(ms.reduce((a,x)=>a+x.inc-x.out,0)))}</b></td></tr></table>
+  <div class="note" style="margin-top:12px">الدخل المعروض هو ما سجّلته (الدوري يُحسب من تاريخ أول استلام حتى التوقف). الأرقام بالعملة الأساسية بعد التحويل بأسعار الصرف في «الإعدادات».</div>`;
+}
+
+/* ---------- النماذج ---------- */
+let cur={c:null,id:null,it:{},photos:[],newImgs:{},removed:[]};
+const fieldsOf=()=>cur.c==='property'?propFields(cur.it.kind||'شقة',cur.it):cur.c==='liability'?liabFields(cur.it):cur.c==='income'?incomeFields(cur.it):cur.c==='expense'?expenseFields():CATS[cur.c].fields;
+function openForm(c,id,pre){
+  if(!canE(c)){alert('ليست لديك صلاحية التعديل هنا');return}
+  const src=id?S.items[c].find(x=>x.id===id):null,it=src?JSON.parse(JSON.stringify(src)):Object.assign(c==='expense'?{date:today()}:{},pre||{});
+  cur={c,id,it,photos:[...(it.photos||[])],newImgs:{},removed:[]};
+  renderForm();document.getElementById('dlg').showModal();
+}
+function renderForm(){
+  const c=cur.c,C=CATS[c]||EXTRA[c],it=cur.it,cs=[S.settings.base,...Object.keys(S.settings.rates)];
+  let h=`<h3 style="margin-top:0">${C.icon} ${cur.id?'تعديل':'إضافة'}</h3>`;
+  for(const f of fieldsOf()){
+    let v=it[f.k]!==undefined?it[f.k]:(f.d!==undefined?f.d:'');
+    if(f.k==='name'&&it.autoName)v='';
+    const oc=f.re?` onchange="formChange('${f.re}')"`:'';
+    if(f.t==='bool')h+=`<label style="color:var(--ink)"><input type="checkbox" id="f_${f.k}" ${v?'checked':''}>${f.l}</label>`;
+    else if(f.t==='sel')h+=`<label>${f.l}</label><select id="f_${f.k}"${oc}>${f.blank?'<option value="">— اختر —</option>':''}${f.o.map(o=>`<option ${String(o)===String(v)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    else if(f.t==='curx')h+=`<label>${f.l}</label><input id="f_${f.k}" list="curlist" dir="ltr" value="${esc(v||S.settings.base)}"><datalist id="curlist">${curList().map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
+    else if(f.t==='cur')h+=`<label>${f.l}</label><select id="f_${f.k}">${cs.map(o=>`<option ${o===(v||S.settings.base)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    else h+=`<label>${f.l}</label><input id="f_${f.k}" type="${f.t==='num'?'number':f.t==='date'?'date':'text'}" ${f.t==='num'?'step="any" min="0"':''} value="${esc(v)}">`;
+  }
+  if(c==='liability')h+=`<div id="liabPrev" class="note" style="margin-top:12px"></div>`;
+  h+=`<label>الصور والمستندات (صور الممتلك، العقد، الفاتورة...)</label><div class="thumbs" id="pv"></div><input type="file" id="f_files" accept="image/*" multiple onchange="addPhotos(this)">`;
+  h+=`<div style="margin-top:16px;display:flex;gap:8px"><button type="button" class="btn" onclick="saveItem()">حفظ</button><button type="button" class="btn sec" onclick="document.getElementById('dlg').close()">إلغاء</button></div>`;
+  const fr=document.getElementById('frm');fr.innerHTML=h;fr.oninput=updPrev;refreshPv();updPrev();
+}
+function readForm(){
+  for(const f of fieldsOf()){const e=document.getElementById('f_'+f.k);if(!e)continue;cur.it[f.k]=f.t==='bool'?e.checked:f.t==='curx'?(e.value.trim().toUpperCase()||S.settings.base):e.value}
+}
+function formChange(k){
+  readForm();
+  if(k==='kind')cur.it.zakat=(cur.it.kind==='عقار للتجارة');
+  if(k==='brand'){cur.it.model='';cur.it.modelOther=''}
+  renderForm();
+}
+function updPrev(){
+  if(cur.c!=='liability')return;const el=document.getElementById('liabPrev');if(!el)return;
+  const g=k=>{const e=document.getElementById('f_'+k);return e?e.value:''};
+  const x={rec:g('rec'),freq:g('freq'),every:g('every'),monthly:g('monthly'),nextDue:g('nextDue'),endDate:g('endDate'),total:g('total'),cur:g('cur')};
+  if(isOnce(x)&&+x.monthly>0){el.className='note ok';el.innerHTML=`قسط لمرة واحدة بمبلغ <b>${F(x.monthly)}</b> ${esc(x.cur)}`;return}
+  if(!isOnce(x)&&x.endDate&&+x.monthly>0){
+    const n=instCount(x);el.className='note ok';
+    el.innerHTML=`المدة بين كل قسط: <b>${ivl(x)}</b> شهر — عدد الأقساط المتبقية: <b>${n}</b> — إجمالي المتبقي: <b>${F(n*(+x.monthly))}</b> ${esc(x.cur)}`+(!x.nextDue?'<br><small>لم تحدد تاريخ القسط القادم فحُسب العدد من اليوم.</small>':'');
+  }else{el.className='note';el.innerHTML='لحساب إجمالي المتبقي تلقائيًا اكتب قيمة القسط وتاريخ آخر قسط. وإلا يُستخدم «إجمالي المتبقي» المكتوب يدويًا.'}
+}
+async function saveItem(){
+  readForm();
+  const {c,id}=cur,it=cur.it,o={};
+  for(const f of fieldsOf()){let v=it[f.k];if(f.t==='num')v=+v||0;else if(f.t==='bool')v=!!v;else v=String(v??'').trim();o[f.k]=v}
+  o.autoName=false;
+  if(c==='property'&&o.kind==='سيارة'){
+    if(!o.name){const nm=[brandShort(o.brand),carModel(o),o.year].filter(Boolean).join(' ');if(!nm){alert('اختر الماركة أو اكتب اسمًا');return}o.name=nm;o.autoName=true}
+  }else if(c!=='expense'&&!o.name){alert('اكتب الاسم');return}
+  if(c==='expense'){if(!(o.amount>0)){alert('اكتب المبلغ');return}if(!o.date){alert('اختر التاريخ');return}o.name=o.cat}
+  if(c==='income'){if(!o.start){alert('اختر التاريخ');return}if(o.rec==='مرة واحدة'){o.end='';o.freq='';o.every=0}}
+  if(c==='property'){for(const k of ['area','ppm','rent'])if(!(k in o))o[k]=0}
+  if(c==='liability'&&o.rec==='مرة واحدة'){o.endDate='';o.freq='';o.every=0}
+  if(c==='receivable'&&o.strength!=='مرجو السداد')o.zakat=false;
+  o.photos=cur.photos.slice();
+  for(const pid of Object.keys(cur.newImgs)){if(o.photos.includes(pid)&&!(await imgPut(pid,cur.newImgs[pid],c))){alert('تعذر حفظ الصور في هذا المتصفح');return}}
+  for(const pid of cur.removed)await imgDel(pid,c);
+  if(id){Object.assign(S.items[c].find(x=>x.id===id),o)}else{o.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);S.items[c].push(o)}
+  save();document.getElementById('dlg').close();render();
+}
+async function delItem(c,id){if(!canE(c))return;if(confirm('تأكيد الحذف؟')){const it=S.items[c].find(x=>x.id===id);if(it)for(const p of (it.photos||[]))await imgDel(p,c);S.items[c]=S.items[c].filter(x=>x.id!==id);save();render()}}
+
+
+/* ---------- نسخ احتياطي مشفّر ---------- */
+function askPw(title,note,confirm2){
+  return new Promise(res=>{
+    const d=document.getElementById('pwd');
+    d.innerHTML=`<h3 style="margin-top:0">${title}</h3><p style="color:var(--mut);margin:0 0 6px">${note}</p><label>كلمة المرور</label><input type="password" id="pw1" autocomplete="off">${confirm2?'<label>تأكيد كلمة المرور</label><input type="password" id="pw2" autocomplete="off">':''}<div id="pwerr" class="note bad" style="display:none;margin-top:10px"></div><div style="margin-top:14px;display:flex;gap:8px"><button class="btn" id="pwok">موافق</button><button class="btn sec" id="pwno">إلغاء</button></div>`;
+    const done=v=>{d.oncancel=null;d.close();res(v)};
+    const ok=()=>{const a=d.querySelector('#pw1').value,b=confirm2?d.querySelector('#pw2').value:a,er=d.querySelector('#pwerr');
+      const bad=m=>{er.textContent=m;er.style.display='block'};
+      if(!a)return bad('اكتب كلمة المرور');
+      if(confirm2&&a.length<8)return bad('كلمة المرور 8 أحرف على الأقل');
+      if(a!==b)return bad('كلمتا المرور غير متطابقتين');
+      done(a)};
+    d.querySelector('#pwok').onclick=ok;d.querySelector('#pwno').onclick=()=>done(null);
+    d.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}};
+    d.oncancel=()=>res(null);
+    d.showModal();
+  });
+}
+async function doExport(){
+  const pw=await askPw('نسخة احتياطية مشفّرة','اختر كلمة مرور لهذه النسخة. بدونها لا يمكن فتح الملف إطلاقًا ولا توجد طريقة لاسترجاعها. تحتوي النسخة على الأقسام المتاحة لصلاحيتك فقط.',true);
+  if(!pw)return;
+  try{
+    const imgs=await imgAll();
+    const salt=crypto.getRandomValues(new Uint8Array(16)),iter=250000;
+    const e=await enc(await deriveKey(pw,salt,iter),JSON.stringify({...S,images:imgs}));
+    const out={app:'zakat-manager',v:2,enc:'AES-256-GCM',kdf:'PBKDF2-SHA256',iter,salt:b64(salt),iv:e.iv,ct:e.ct};
+    const b=new Blob([JSON.stringify(out)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='myassets-backup-'+today()+'.json';a.click();
+  }catch(err){alert('تعذر إنشاء النسخة الاحتياطية')}
+}
+function doImport(inp){
+  const f=inp.files[0];if(!f)return;
+  if(!V||!V.isOwner){alert('الاسترجاع من نسخة احتياطية متاح للمالك فقط');inp.value='';return}
+  const rd=new FileReader();
+  rd.onload=async()=>{
+    try{
+      let d=JSON.parse(rd.result);
+      if(d&&d.app==='zakat-manager'&&d.ct){
+        const pw=await askPw('فتح نسخة مشفّرة','اكتب كلمة مرور هذه النسخة.',false);
+        if(!pw){inp.value='';return}
+        try{d=JSON.parse(await dec(await deriveKey(pw,unb64(d.salt),d.iter),d))}catch(e){alert('كلمة المرور غير صحيحة أو الملف تالف');inp.value='';return}
+      }
+      if(!d||!d.items||!d.settings)throw 0;
+      if(confirm('سيحل هذا محل كل البيانات الحالية في الخزنة (لجميع المستخدمين). متابعة؟')){
+        const im=d.images||{};delete d.images;
+        const nS=d;nS.settings=Object.assign({},DEF.settings,nS.settings||{});nS.items=nS.items||{};
+        for(const k of Object.keys(DEF.items))nS.items[k]=nS.items[k]||[];
+        const now=Date.now();
+        for(const k of Object.keys(DEF.items))for(const it of nS.items[k])it._u=now;
+        nS.settings._u=now;
+        S=nS;await imgClear();
+        const secOf={};for(const sec of PSECS)for(const it of S.items[sec])for(const p of (it.photos||[]))secOf[p]=sec;
+        for(const k of Object.keys(im))if(secOf[k])await imgPut(k,im[k],secOf[k]);
+        await save();render();
+      }
+    }catch(e){alert('الملف غير صالح')}
+    inp.value='';
+  };
+  rd.readAsText(f);
+}
+
+/* ---------- رسائل الأخطاء ---------- */
+function msgOf(e){
+  const m=String((e&&e.message)||e||'');
+  if(e&&e.status===403)return 'ليست لديك صلاحية لهذه العملية';
+  if(e&&e.status===404)return 'ملف غير متاح — اختر ملفات ZKM من Drive مرة أخرى';
+  if(m==='NOCFG')return 'لم تُضبط إعدادات Google بعد';
+  if(m==='NOPICKER')return 'ينقص مفتاح API أو رقم المشروع (APP_ID) في إعدادات الاتصال';
+  if(m==='popup_closed'||m==='popup_failed_to_open')return 'أُغلقت نافذة Google قبل إكمال الدخول';
+  if(m==='access_denied')return 'تم رفض الإذن من Google';
+  if(m==='LOADLIB')return 'تعذر تحميل مكتبات Google. تحقق من الإنترنت';
+  if(m==='EXISTS')return 'هذا المستخدم مدعو بالفعل';
+  if(m==='SELF')return 'هذا بريدك أنت (المالك)';
+  if(m==='BADMAIL')return 'اكتب بريد Google صحيحًا';
+  if(m==='NOROLES')return 'اختر صلاحية واحدة على الأقل';
+  if(m==='KID')return 'تغيّر مفتاح هذا القسم. أعد تسجيل الدخول';
+  if(e instanceof TypeError||/Failed to fetch|NetworkError/i.test(m))return 'تعذر الاتصال بالإنترنت';
+  return 'خطأ: '+m;
+}
+
+/* ---------- شاشات الدخول ---------- */
+const $v=id=>document.getElementById(id).value;
+const LB=()=>document.getElementById('lockbody');
+function showLock(html){document.getElementById('lock').style.display='flex';LB().innerHTML=html;const u=LB().querySelector('input');if(u&&u.focus)u.focus()}
+function hideLock(){document.getElementById('lock').style.display='none';LB().innerHTML=''}
+const errBox='<div id="lerr" class="note bad" style="display:none;margin-top:10px"></div>';
+function lerr(m){const e=document.getElementById('lerr');if(e){e.textContent=m;e.style.display='block'}}
+function busy(on,txt){const b=document.getElementById('lbtn');if(!b)return;if(on){b.dataset.o=b.textContent;b.disabled=true;b.textContent=txt||'جارٍ العمل...'}else{b.disabled=false;if(b.dataset.o)b.textContent=b.dataset.o}}
+function showStart(){
+  if(!cfg().CLIENT_ID)return showConfig();
+  showLock(`<div class="note">بياناتك تُشفَّر بالكامل داخل المتصفح قبل أن تُحفظ على Google Drive، فلا يرى Drive إلا ملفات مشفّرة.</div>
+  <button class="btn" id="lbtn" onclick="googleLogin()">🔑 تسجيل الدخول بحساب Google</button>${errBox}
+  <button class="lnk" onclick="showConfig()">إعدادات الاتصال (للمالك)</button>`);
+}
+function showConfig(){
+  const c=cfg();
+  showLock(`<form onsubmit="event.preventDefault();saveCfg()"><div class="note">أدخل بيانات مشروع Google Cloud الذي أنشأته (راجع دليل الإعداد). تُحفظ على هذا الجهاز فقط. الأفضل كتابتها داخل ملف الصفحة قبل الرفع حتى لا يحتاجها المستخدمون الآخرون.</div>
+  <label>Client ID</label><input id="cf1" dir="ltr" value="${esc(c.CLIENT_ID)}">
+  <label>API Key (لنافذة اختيار الملفات)</label><input id="cf2" dir="ltr" value="${esc(c.API_KEY)}">
+  <label>App ID (رقم المشروع)</label><input id="cf3" dir="ltr" value="${esc(c.APP_ID)}">
+  <button class="btn" id="lbtn">حفظ</button></form>${cfg().CLIENT_ID?'<button class="lnk" onclick="showStart()">رجوع</button>':''}`);
+}
+function saveCfg(){
+  const o={CLIENT_ID:$v('cf1').trim(),API_KEY:$v('cf2').trim(),APP_ID:$v('cf3').trim()};
+  try{localStorage.setItem('zkm_cfg',JSON.stringify(o))}catch(e){}
+  tokClient=null;showStart();
+}
+async function googleLogin(){
+  busy(true,'جارٍ الاتصال بـ Google...');
+  try{
+    G=null;let hint='';try{hint=localStorage.getItem('zkm_last_email')||''}catch(e){}
+    try{if(hint)await gToken(false,hint);else throw 0}catch(e){await gToken(true)}
+    const r=await gfetch('https://www.googleapis.com/oauth2/v3/userinfo');if(!r.ok)throw new Error('NOEMAIL');
+    const ui=await r.json();if(!ui.email)throw new Error('NOEMAIL');
+    G.email=String(ui.email).toLowerCase();G.uid=await uidOf(G.email);
+    try{localStorage.setItem('zkm_last_email',G.email)}catch(e){}
+    VC=null;G.vaultId=null;G.legacy=null;
+    const vs=await dFind(`name='ZKM-vault.json'`),vf=vs.find(x=>x.ownedByMe)||vs[0];
+    if(vf){
+      G.vaultId=vf.id;G.keyFileId='v:keys-'+G.uid;
+      try{await dMeta(G.keyFileId)}catch(e){if(e.status===404){G.keyFileId=null;return showJoin()}throw e}
+      return showPw();
+    }
+    const fs=await dFind(`name='ZKM-keys-${G.uid}.json'`),f=fs.find(x=>x.ownedByMe);
+    if(f){G.keyFileId=f.id;G.legacy=f.id;return showPw()}
+    return showJoin();
+  }catch(e){busy(false);lerr(msgOf(e))}
+}
+function showJoin(){
+  showLock(`<div class="note">الحساب: <b dir="ltr">${esc(G.email)}</b><br>لم نجد دعوة لهذا الحساب بعد.</div>
+  <p style="color:var(--mut)">لو دعاك مالك الخزنة: اضغط الزر ثم اختر ملفًا واحدًا فقط اسمه <b dir="ltr">ZKM-vault.json</b> المشترك معك.</p>
+  <button class="btn" id="lbtn" onclick="doPick()">📂 اختيار ملف الخزنة ZKM-vault.json من Drive</button>${errBox}
+  <button class="lnk" onclick="showCreate()">لا توجد دعوة — أنشئ خزنة جديدة (أنا المالك)</button>
+  <button class="lnk" onclick="signOut()">تغيير الحساب</button>`);
+}
+async function doPick(){
+  busy(true,'جارٍ فتح Google Drive...');
+  try{
+    const ids=await pickShared();if(ids===null){busy(false);return}
+    const fs=await dFind(`name='ZKM-vault.json'`),f=fs.find(x=>x.ownedByMe)||fs[0];
+    if(!f){busy(false);return lerr('لم نجد ملف ZKM-vault.json بين الملفات المختارة. اختره من «تم مشاركته معي».')}
+    G.vaultId=f.id;VC=null;G.keyFileId='v:keys-'+G.uid;
+    try{await dMeta(G.keyFileId)}catch(e){busy(false);G.keyFileId=null;return lerr(e.status===404?'هذا الملف لا يحتوي دعوة لحسابك. تأكد أن المالك دعا هذا البريد بالضبط.':msgOf(e))}
+    showPw();
+  }catch(e){busy(false);lerr(msgOf(e))}
+}
+function showCreate(){
+  showLock(`<form onsubmit="event.preventDefault();doCreate()"><div class="note">إنشاء خزنة جديدة بحساب <b dir="ltr">${esc(G.email)}</b>. أنت المالك وتتحكم في المستخدمين والصلاحيات.</div>
+  <label>كلمة المرور (8 أحرف على الأقل)</label><input id="lp" type="password" autocomplete="new-password">
+  <label>تأكيد كلمة المرور</label><input id="lp2" type="password" autocomplete="new-password">
+  <div class="note" style="margin-top:12px">⚠ لا توجد طريقة لاسترجاع كلمة المرور إلا بكود الاسترجاع الذي سيظهر لك مرة واحدة، فاحتفظ به في مكان آمن.</div>${errBox}
+  <button class="btn" id="lbtn">إنشاء الخزنة</button></form><button class="lnk" onclick="showJoin()">رجوع</button>`);
+}
+async function doCreate(){
+  const p=$v('lp'),p2=$v('lp2');
+  if(p.length<8)return lerr('كلمة المرور 8 أحرف على الأقل');
+  if(p!==p2)return lerr('كلمتا المرور غير متطابقتين');
+  busy(true,'جارٍ إنشاء الخزنة...');
+  try{const rc=await createVault(p);await showRecovery(rc);await finishUnlock(p)}catch(e){busy(false);lerr(msgOf(e))}
+}
+function showRecovery(rc){
+  return new Promise(res=>{
+    window.__recDone=()=>{if(document.getElementById('rcok').checked){window.__recDone=null;res()}else alert('أكّد أنك حفظت الكود')};
+    showLock(`<div class="note ok">✅ تم إنشاء الخزنة.</div><p>كود الاسترجاع (يظهر هذه المرة فقط). يفتح خزنتك لو نسيت كلمة المرور:</p>
+    <div class="big" dir="ltr" style="text-align:center;letter-spacing:2px;margin:10px 0">${esc(fmtCode(rc))}</div>
+    <label style="color:var(--ink)"><input type="checkbox" id="rcok">حفظت الكود في مكان آمن</label>
+    <button class="btn" id="lbtn" onclick="__recDone&&__recDone()">متابعة</button>`);
+  });
+}
+async function showPw(){
+  let doc;try{doc=await readDoc()}catch(e){return showLock(`<div class="note bad">${esc(msgOf(e))}</div><button class="btn" onclick="showStart()">رجوع</button>`)}
+  if(doc.privWrap.mode==='invite'){
+    showLock(`<form onsubmit="event.preventDefault();doInvite()"><div class="note ok">دعوة جديدة لحساب <b dir="ltr">${esc(G.email)}</b>. اكتب كود الدعوة الذي أرسله لك المالك، ثم اختر كلمة مرور خاصة بك.</div>
+    <label>كود الدعوة</label><input id="lc" autocomplete="off" dir="ltr">
+    <label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input id="lp" type="password" autocomplete="new-password">
+    <label>تأكيد كلمة المرور</label><input id="lp2" type="password" autocomplete="new-password">${errBox}
+    <button class="btn" id="lbtn">تفعيل الحساب</button></form><button class="lnk" onclick="signOut()">تغيير الحساب</button>`);
+  }else{
+    showLock(`<form onsubmit="event.preventDefault();doPw()"><div class="note">الحساب: <b dir="ltr">${esc(G.email)}</b></div>
+    ${bioHas()?'<button class="btn" type="button" onclick="bioUnlock()" style="margin-bottom:8px">🖐 فتح بالبصمة</button>':''}
+    <label>كلمة المرور</label><input id="lp" type="password" autocomplete="current-password">${errBox}
+    <button class="btn" id="lbtn">فتح</button></form>
+    ${doc.recWrap?'<button class="lnk" onclick="showRecover()">نسيت كلمة المرور؟ (كود الاسترجاع)</button>':'<div style="color:var(--mut);font-size:13px;margin-top:12px">نسيت كلمة المرور؟ اطلب من المالك كود دعوة جديدًا.</div>'}
+    <button class="lnk" onclick="signOut()">تغيير الحساب</button>`);
+  }
+}
+async function doPw(){busy(true,'جارٍ التحقق...');try{await finishUnlock($v('lp'))}catch(e){busy(false);lerr(msgOf(e))}}
+async function doInvite(){
+  const c=normCode($v('lc')),p=$v('lp'),p2=$v('lp2');
+  if(!c)return lerr('اكتب كود الدعوة');
+  if(p.length<8)return lerr('كلمة المرور 8 أحرف على الأقل');
+  if(p!==p2)return lerr('كلمتا المرور غير متطابقتين');
+  busy(true,'جارٍ التفعيل...');
+  try{
+    const doc=await readDoc();let pk8;
+    try{pk8=await unwrapSecret(c,doc.privWrap)}catch(e){busy(false);return lerr('كود الدعوة غير صحيح')}
+    const d2=await readDoc();d2.privWrap=await wrapSecret(p,pk8,'pw');
+    await dWrite(G.keyFileId,JSON.stringify(d2));
+    await finishUnlock(p);
+  }catch(e){busy(false);lerr(msgOf(e))}
+}
+function showRecover(){
+  showLock(`<form onsubmit="event.preventDefault();doRecover()"><div class="note">اكتب كود الاسترجاع الذي حصلت عليه عند إنشاء الخزنة، ثم اختر كلمة مرور جديدة.</div>
+  <label>كود الاسترجاع</label><input id="lc" autocomplete="off" dir="ltr">
+  <label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input id="lp" type="password" autocomplete="new-password">
+  <label>تأكيد كلمة المرور</label><input id="lp2" type="password" autocomplete="new-password">${errBox}
+  <button class="btn" id="lbtn">استرجاع</button></form><button class="lnk" onclick="showPw()">رجوع</button>`);
+}
+async function doRecover(){
+  const c=normCode($v('lc')),p=$v('lp'),p2=$v('lp2');
+  if(p.length<8)return lerr('كلمة المرور 8 أحرف على الأقل');
+  if(p!==p2)return lerr('كلمتا المرور غير متطابقتين');
+  busy(true,'جارٍ الاسترجاع...');
+  try{
+    const doc=await readDoc();let pk8;
+    try{pk8=await unwrapSecret(c,doc.recWrap)}catch(e){busy(false);return lerr('كود الاسترجاع غير صحيح')}
+    doc.privWrap=await wrapSecret(p,pk8,'pw');await dWrite(G.keyFileId,JSON.stringify(doc));
+    await finishUnlock(p);
+  }catch(e){busy(false);lerr(msgOf(e))}
+}
+async function finishUnlock(pw,pk8in){
+  let doc=await readDoc();let pk8=pk8in;
+  if(!pk8){try{pk8=await unwrapSecret(pw,doc.privWrap)}catch(e){busy(false);lerr('كلمة المرور غير صحيحة');return}}
+  V=newV(doc,await rsaPriv(pk8));
+  V.keys=await loadGrants(doc);
+  if(G.legacy){await migrateVault(doc);doc=await readDoc();V.keyDoc=doc;V.files=doc.files||{}}
+  await openVault();
+  if(V.isOwner&&V.keys.users&&doc.reg)V.reg=JSON.parse(await dec(V.keys.users.key,doc.reg));
+  V.poll=setInterval(pollRemote,60000);
+  document.getElementById('who').textContent=G.email;
+  document.body.classList.remove('locked');hideLock();tab='dash';render();bump();
+}
+async function repick(){
+  try{
+    await flushNow();
+    const ids=await pickShared();if(ids===null)return;
+    VC=null;await openVault();render();
+  }catch(e){alert(msgOf(e))}
+}
+async function lock(keep){
+  if(keep===undefined)keep=true;
+  if(V){
+    const ok=await flushNow().catch(()=>false);
+    if(!ok&&!confirm('لم تُحفظ بعض التغييرات بعد (قد لا يوجد اتصال). هل تخرج وتتخلى عنها؟'))return false;
+    clearInterval(V.poll);clearTimeout(V.timer);clearTimeout(idleT);
+  }
+  for(const id of ['dlg','vw','pwd','adm']){const d=document.getElementById(id);try{if(d&&d.open)d.close()}catch(e){}}
+  VC=null;V=null;S=null;cur={c:null,id:null,it:{},photos:[],newImgs:{},removed:[]};
+  document.getElementById('main').innerHTML='';document.body.classList.add('locked');setSync('');
+  if(keep&&G&&G.keyFileId)showPw();else showStart();
+  return true;
+}
+async function signOut(){
+  if(!(await lock(false)))return;
+  const t=G&&G.token;G=null;tokClient=null;
+  try{if(t&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}
+}
+/* ---------- مدة الجلسة (لكل جهاز) ---------- */
+const IDLE_OPTS=[[15,'15 دقيقة'],[60,'ساعة'],[480,'8 ساعات'],[1440,'24 ساعة'],[10080,'7 أيام']];
+function idleMin(){try{const v=+localStorage.getItem('zkm_idle');return v>0?v:480}catch(e){return 480}}
+function setIdle(v){try{localStorage.setItem('zkm_idle',String(+v))}catch(e){}bump()}
+let idleT=null,lastAct=Date.now();
+function bump(){lastAct=Date.now();clearTimeout(idleT);if(V)idleT=setTimeout(()=>lock(),Math.min(idleMin()*60000,2e9))}
+if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(V&&!document.hidden&&Date.now()-lastAct>idleMin()*60000)lock()});
+
+/* ---------- فتح بالبصمة (WebAuthn + PRF) ---------- */
+const bioOK=()=>!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create&&navigator.credentials.get);
+const bioKey=()=>'zkm_bio_'+(G&&G.uid);
+function bioRec(){try{return JSON.parse(localStorage.getItem(bioKey())||'null')}catch(e){return null}}
+const bioHas=()=>bioOK()&&!!bioRec();
+const prfOf=r=>{const x=r.getClientExtensionResults&&r.getClientExtensionResults();const f=x&&x.prf&&x.prf.results&&x.prf.results.first;return f?new Uint8Array(f.buffer?f.buffer.slice(f.byteOffset,f.byteOffset+f.byteLength):f):null};
+/* مفتاح محلي غير قابل للتصدير (للأجهزة التي لا تدعم PRF): محفوظ في IndexedDB */
+function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('zkm_bio',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbPut(k,v){const d=await idbOpen();return new Promise((res,rej)=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+async function idbGet(k){const d=await idbOpen();return new Promise((res,rej)=>{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbDel(k){try{const d=await idbOpen();d.transaction('k','readwrite').objectStore('k').delete(k)}catch(e){}}
+const errTxt=e=>(e&&e.name?e.name+': ':'')+(e&&e.message?e.message:msgOf(e));
+async function bioEnable(){
+  if(!V||!bioOK())return alert('هذا المتصفح أو الجهاز لا يدعم البصمة');
+  const pw=await askPw('تفعيل البصمة','اكتب كلمة مرورك الحالية لتأكيد التفعيل على هذا الجهاز.',false);if(!pw)return;
+  try{
+    const doc=await readDoc();let pk8;
+    try{pk8=await unwrapSecret(pw,doc.privWrap)}catch(e){return alert('كلمة المرور غير صحيحة')}
+    const salt=rnd(32);
+    const opts=ext=>({publicKey:{challenge:rnd(32),rp:{name:'MyAssets'},user:{id:te.encode(G.uid),name:G.email,displayName:G.email},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
+      extensions:ext,timeout:60000}});
+    let cred;
+    try{cred=await navigator.credentials.create(opts({prf:{eval:{first:salt}}}))}
+    catch(e){if(e&&e.name==='NotAllowedError')throw e;cred=await navigator.credentials.create(opts(undefined))}
+    let prf=prfOf(cred);
+    const x=(cred.getClientExtensionResults&&cred.getClientExtensionResults())||{};
+    if(!prf&&x.prf&&x.prf.enabled){
+      try{const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:cred.rawId}],userVerification:'required',extensions:{prf:{eval:{first:salt}}},timeout:60000}});prf=prfOf(a)}catch(e){prf=null}
+    }
+    let rec;
+    if(prf){
+      const e=await enc(await aesImport(prf.slice(0,32),false),pk8);
+      rec={mode:'prf',id:b64(cred.rawId),salt:b64(salt),iv:e.iv,ct:e.ct};
+    }else{
+      /* بديل: المتصفح لا يدعم PRF. تُحمى البيانات بمفتاح محلي غير قابل للتصدير، ويُشترط التحقق بالبصمة قبل استخدامه */
+      const k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(pk8));
+      await idbPut(bioKey(),k);
+      rec={mode:'gate',id:b64(cred.rawId),iv:b64(iv),ct:b64(ct)};
+    }
+    localStorage.setItem(bioKey(),JSON.stringify(rec));
+    alert('تم تفعيل الفتح بالبصمة على هذا الجهاز'+(rec.mode==='gate'?'\n(وضع التوافق: هذا المتصفح لا يدعم الحماية الكاملة بالبصمة، فالمفتاح محفوظ على الجهاز ويُفتح بعد التحقق بالبصمة)':''));render();
+  }catch(e){alert('لم يكتمل تفعيل البصمة ('+errTxt(e)+')')}
+}
+function bioDisable(){try{localStorage.removeItem(bioKey())}catch(e){}idbDel(bioKey());render()}
+async function bioUnlock(){
+  const r=bioRec();if(!r)return;
+  try{
+    let pk8;
+    if(r.mode==='gate'){
+      await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(r.id)}],userVerification:'required',timeout:60000}});
+      const k=await idbGet(bioKey());
+      if(!k){bioDisable();return lerr('مفتاح البصمة على هذا الجهاز لم يعد موجودًا. ادخل بكلمة المرور ثم فعّلها من جديد.')}
+      try{pk8=td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(r.iv)},k,unb64(r.ct)))}catch(e){bioDisable();return lerr('البصمة المحفوظة لم تعد صالحة. ادخل بكلمة المرور ثم فعّلها من جديد.')}
+    }else{
+      const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(r.id)}],userVerification:'required',extensions:{prf:{eval:{first:unb64(r.salt)}}},timeout:60000}});
+      const prf=prfOf(a);if(!prf)return lerr('البصمة لم تُرجع مفتاحًا على هذا الجهاز. ادخل بكلمة المرور، ثم ألغِ البصمة وفعّلها من جديد.');
+      try{pk8=await dec(await aesImport(prf.slice(0,32),false),r)}catch(e){bioDisable();return lerr('البصمة المحفوظة لم تعد صالحة. ادخل بكلمة المرور ثم فعّلها من جديد.')}
+    }
+    try{await finishUnlock(null,pk8)}catch(e){bioDisable();V=null;lerr('انتهت صلاحية البصمة (تغيّرت المفاتيح). ادخل بكلمة المرور ثم فعّلها من جديد.')}
+  }catch(e){lerr(e&&e.name==='NotAllowedError'?'تم إلغاء البصمة أو لم تُقبل':'تعذّر الفتح بالبصمة ('+errTxt(e)+')')}
+}
+['click','keydown','touchstart','mousemove'].forEach(e=>addEventListener(e,()=>{if(V)bump()},{passive:true}));
+addEventListener('beforeunload',e=>{if(V&&(V.dirty.size||V.pdirty.size||V.busy)){e.preventDefault();e.returnValue=''}});
+
+/* ---------- الحساب وكلمة المرور ---------- */
+async function changePw(){
+  const g=id=>document.getElementById(id).value,o=g('cp0'),n=g('cp1'),n2=g('cp2');
+  if(n.length<8)return alert('كلمة المرور الجديدة 8 أحرف على الأقل');
+  if(n!==n2)return alert('كلمتا المرور الجديدتان غير متطابقتين');
+  try{
+    const doc=await readDoc();let pk8;
+    try{pk8=await unwrapSecret(o,doc.privWrap)}catch(e){return alert('كلمة المرور الحالية غير صحيحة')}
+    doc.privWrap=await wrapSecret(n,pk8,'pw');await dWrite(G.keyFileId,JSON.stringify(doc));
+    V.keyDoc=doc;['cp0','cp1','cp2'].forEach(id=>document.getElementById(id).value='');
+    alert('تم تغيير كلمة المرور');
+  }catch(e){alert(msgOf(e))}
+}
+async function newRecovery(){
+  if(!V||!V.isOwner)return;
+  const pw=await askPw('كود استرجاع جديد','اكتب كلمة مرورك الحالية. سيُلغى الكود القديم.',false);if(!pw)return;
+  try{
+    const doc=await readDoc();let pk8;
+    try{pk8=await unwrapSecret(pw,doc.privWrap)}catch(e){return alert('كلمة المرور غير صحيحة')}
+    const rc=mkCode(20);doc.recWrap=await wrapSecret(rc,pk8,'rec');await dWrite(G.keyFileId,JSON.stringify(doc));V.keyDoc=doc;
+    alert('كود الاسترجاع الجديد (احفظه الآن، لن يظهر مرة أخرى):\n\n'+fmtCode(rc));
+  }catch(e){alert(msgOf(e))}
+}
+
+/* ---------- المستخدمون (للمالك) ---------- */
+function usersView(){
+  const rows=V.reg.users.map(u=>`<tr><td dir="ltr">${esc(u.email)}</td><td>${SECS.filter(s=>u.roles[s]&&u.roles[s]!=='none').map(s=>`<span class="tag ${u.roles[s]==='edit'?'g':''}">${esc(SEC_NAME[s])}: ${u.roles[s]==='edit'?'تعديل':'عرض'}</span>`).join(' ')}</td>
+  <td style="white-space:nowrap"><button class="btn sec sm" onclick="editUser('${u.uid}')">الصلاحيات</button> <button class="btn sec sm" onclick="reinviteUI('${u.uid}')">كود دعوة جديد</button> <button class="btn del sm" onclick="removeUserUI('${u.uid}')">حذف</button></td></tr>`).join('');
+  return `<div class="bar"><h2>👥 المستخدمون</h2><button class="btn" onclick="editUser(null)">+ دعوة مستخدم</button></div>
+  <div class="note">كل مستخدم يدخل بحساب Google الخاص به وكلمة مرور خاصة. صلاحية كل قسم (لا شيء / عرض / تعديل) يفرضها Google Drive على ملف القسم، والتشفير يمنع قراءته لمن لا يملك مفتاحه. عند سحب صلاحية قراءة يُغيَّر مفتاح القسم، لكن ما رآه المستخدم سابقًا يبقى معه.</div>
+  ${rows?`<table><tr><th>المستخدم</th><th>الصلاحيات</th><th></th></tr>${rows}</table>`:'<div class="card empty">لم تدعُ أحدًا بعد.</div>'}`;
+}
+function editUser(uid){
+  const u=uid?V.reg.users.find(x=>x.uid===uid):null,d=document.getElementById('adm');
+  const opts=r=>`<option value="none" ${r==='none'?'selected':''}>— لا شيء</option><option value="view" ${r==='view'?'selected':''}>عرض فقط</option><option value="edit" ${r==='edit'?'selected':''}>عرض وتعديل</option>`;
+  d.innerHTML=`<h3 style="margin-top:0">${u?'صلاحيات '+esc(u.email):'دعوة مستخدم'}</h3>
+  ${u?'':'<label>بريد Google للمستخدم</label><input id="u_mail" type="email" dir="ltr" autocomplete="off">'}
+  <div style="margin:10px 0;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sec sm" onclick="applyPreset('view')">كله عرض فقط</button><button type="button" class="btn sec sm" onclick="applyPreset('money')">دخل ومصروفات تعديل + الباقي عرض</button><button type="button" class="btn sec sm" onclick="applyPreset('none')">مسح الكل</button></div>
+  ${SECS.map(s=>`<div class="line"><span>${esc(SEC_NAME[s])}</span><select id="r_${s}" style="width:auto">${opts((u&&u.roles[s])||((s==='settings'&&!u)?'view':'none'))}</select></div>`).join('')}
+  <div id="uerr" class="note bad" style="display:none;margin-top:10px"></div>
+  <div style="margin-top:14px;display:flex;gap:8px"><button class="btn" id="ubtn" type="button" onclick="saveUserForm(${u?`'${u.uid}'`:'null'})">${u?'حفظ الصلاحيات':'إنشاء الدعوة'}</button><button class="btn sec" type="button" onclick="document.getElementById('adm').close()">إلغاء</button></div>`;
+  d.showModal();
+}
+function applyPreset(k){
+  for(const s of SECS){
+    const e=document.getElementById('r_'+s);if(!e)continue;
+    e.value=k==='none'?'none':(k==='money'&&(s==='income'||s==='expense'))?'edit':'view';
+  }
+}
+async function saveUserForm(uid){
+  const roles={};for(const s of SECS){const v=document.getElementById('r_'+s).value;if(v!=='none')roles[s]=v}
+  const eb=document.getElementById('uerr'),btn=document.getElementById('ubtn');
+  const fail=m=>{eb.textContent=m;eb.style.display='block';btn.disabled=false;btn.textContent=uid?'حفظ الصلاحيات':'إنشاء الدعوة'};
+  btn.disabled=true;btn.textContent='جارٍ التنفيذ…';eb.style.display='none';
+  try{
+    if(uid){await setRoles(uid,roles);document.getElementById('adm').close();render()}
+    else{const mail=document.getElementById('u_mail').value.trim().toLowerCase();const inv=await inviteUser(mail,roles);showInviteResult(mail,inv);render()}
+  }catch(e){fail(msgOf(e))}
+}
+function showInviteResult(email,inv){
+  const d=document.getElementById('adm');
+  const txt=`دعوة لاستخدام MyAssets\nالرابط: ${String(location.href).split('#')[0]}\nالحساب: ${email}\nكود الدعوة: ${fmtCode(inv)}\nالخطوات: افتح الرابط ← سجّل بحساب Google أعلاه ← اضغط «اختيار الملفات المشتركة» وحدّد كل ملفات ZKM ← اكتب الكود واختر كلمة مرور خاصة بك.`;
+  d.innerHTML=`<h3 style="margin-top:0">✅ تمت الدعوة</h3><div class="note ok">كود الدعوة (يظهر هذه المرة فقط):<div class="big" dir="ltr" style="letter-spacing:2px">${esc(fmtCode(inv))}</div></div>
+  <label>أرسل هذا النص للمستخدم (واتساب مثلًا)</label><textarea id="invtxt" readonly rows="7" style="width:100%;padding:8px;border:1px solid #c9d3ce;border-radius:8px;font:inherit">${esc(txt)}</textarea>
+  <div style="margin-top:12px;display:flex;gap:8px"><button class="btn" type="button" onclick="copyInv()">نسخ النص</button><button class="btn sec" type="button" onclick="document.getElementById('adm').close()">إغلاق</button></div>`;
+  if(!d.open)d.showModal();
+}
+function copyInv(){const t=document.getElementById('invtxt');try{navigator.clipboard.writeText(t.value);alert('تم النسخ')}catch(e){t.select();document.execCommand&&document.execCommand('copy')}}
+async function reinviteUI(uid){
+  if(!confirm('سيُنشأ كود دعوة جديد، وسيحتاج المستخدم لإدخاله واختيار كلمة مرور جديدة (مفيد لو نسي كلمة مروره). متابعة؟'))return;
+  try{const u=V.reg.users.find(x=>x.uid===uid);const inv=await reinvite(uid);showInviteResult(u.email,inv)}catch(e){alert(msgOf(e))}
+}
+async function removeUserUI(uid){
+  const u=V.reg.users.find(x=>x.uid===uid);
+  if(!confirm('حذف '+u.email+' وسحب كل صلاحياته؟ سيُغيَّر مفتاح الأقسام التي كان يقرؤها.'))return;
+  try{await removeUser(uid);render()}catch(e){alert(msgOf(e));render()}
+}
+
+function boot(){
+  if(!(window.crypto&&crypto.subtle)){document.getElementById('lock').style.display='flex';document.getElementById('lockbody').innerHTML='<div class="note bad">هذا المتصفح لا يدعم التشفير. استخدم Chrome أو Edge حديثًا.</div>';return}
+  document.body.classList.add('locked');showStart();
+}
+boot();
+</script>
+<script>
+/* تسجيل عامل الخدمة + تحديث البيانات عند العودة للتطبيق + زر التثبيت */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof pollRemote==='function'){try{pollRemote()}catch(e){}}});
+let __ip=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();__ip=e;const b=document.getElementById('instBtn');if(b)b.style.display='inline-block'});
+window.addEventListener('appinstalled',()=>{const b=document.getElementById('instBtn');if(b)b.style.display='none'});
+function installApp(){if(__ip){__ip.prompt();__ip=null;document.getElementById('instBtn').style.display='none'}}
+</script>
+</body>
+</html>
