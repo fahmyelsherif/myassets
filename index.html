@@ -57,7 +57,7 @@ body.locked header,body.locked nav,body.locked main{display:none}
 .lockbox h2{margin:0 0 12px;text-align:center}
 .lockbox .btn{width:100%;margin-top:14px;padding:10px}
 .lockbox .lnk{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font:inherit;display:block;margin:12px auto 0}
-.qgrid{display:grid;grid-template-columns:140px 1fr 110px 90px 110px 1.2fr auto;gap:8px;align-items:end}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;align-items:end}
 @media(max-width:760px){.qgrid{grid-template-columns:1fr 1fr}}
 .mnav{display:flex;gap:6px;align-items:center}.mnav input{width:auto}
 .meter{height:6px;background:#eef1ef;border-radius:4px;margin:-2px 0 8px}.meter i{display:block;height:100%;background:var(--pri);border-radius:4px}
@@ -138,14 +138,14 @@ const normCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 let tokClient=null;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.async=true;s.onload=res;s.onerror=()=>rej(new Error('LOADLIB'));document.head.appendChild(s)})}
 async function ensureGis(){if(!(window.google&&google.accounts&&google.accounts.oauth2))await loadScript('https://accounts.google.com/gsi/client')}
-function gToken(interactive){
+function gToken(interactive,hint){
   return new Promise(async(res,rej)=>{
     try{
       await ensureGis();const c=cfg();if(!c.CLIENT_ID)return rej(new Error('NOCFG'));
       if(!tokClient)tokClient=google.accounts.oauth2.initTokenClient({client_id:c.CLIENT_ID,scope:SCOPE,callback:()=>{},error_callback:()=>{}});
       tokClient.callback=r=>{if(r.error)return rej(new Error(r.error));G=Object.assign(G||{},{token:r.access_token,exp:Date.now()+((+r.expires_in||3600)-90)*1000});res(r.access_token)};
       tokClient.error_callback=e=>rej(new Error((e&&e.type)||'popup_closed'));
-      tokClient.requestAccessToken({prompt:interactive?'select_account':''});
+      tokClient.requestAccessToken(Object.assign({prompt:interactive?'select_account':''},hint?{hint}:{}));
     }catch(e){rej(e)}
   });
 }
@@ -783,6 +783,10 @@ function settingsView(){
   <div><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input id="cp1" type="password" autocomplete="new-password"></div>
   <div><label>تأكيد الجديدة</label><input id="cp2" type="password" autocomplete="new-password"></div></div>
   <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="changePw()">تغيير كلمة المرور</button>${V.isOwner?'<button class="btn sec" onclick="newRecovery()">كود استرجاع جديد</button>':''}<button class="btn sec" onclick="repick()">📂 اختيار الملفات من Drive</button><button class="btn del" onclick="signOut()">تسجيل الخروج</button></div></div>
+  <div class="card" style="margin-top:12px"><b>📱 هذا الجهاز</b>
+  <label>إغلاق الجلسة تلقائيًا بعد عدم الاستخدام</label><select onchange="setIdle(this.value)">${IDLE_OPTS.map(([m,t])=>`<option value="${m}" ${m===idleMin()?'selected':''}>${t}</option>`).join('')}</select>
+  <div style="margin-top:10px">${bioOK()?(bioHas()?'<span class="tag g">✓ البصمة مفعّلة على هذا الجهاز</span> <button class="btn sec sm" onclick="bioDisable()">إلغاء البصمة</button>':'<button class="btn" onclick="bioEnable()">🖐 تفعيل الفتح بالبصمة</button>'):'<div class="note">هذا المتصفح لا يدعم الفتح بالبصمة.</div>'}</div>
+  <div class="note" style="margin-top:8px">الإعدادان خاصان بهذا الجهاز فقط. عند الإغلاق التلقائي تحتاج كلمة المرور أو البصمة فقط.</div></div>
   <div class="card" style="margin-top:12px"><b>بياناتك</b><p style="color:var(--mut)">البيانات والصور محفوظة مشفّرة على Google Drive الخاص بالمالك، وتتزامن بين المستخدمين تلقائيًا. زر «نسخة احتياطية مشفّرة» أعلى الصفحة ينزّل نسخة (للأقسام المتاحة لصلاحيتك) بكلمة مرور تختارها، واحتفظ بها خارج Drive أيضًا. فقدان كلمة المرور أو كود الاسترجاع يعني أن الملفات المشفّرة لا تُفتح إطلاقًا.</p></div>`;
 }
 function saveSettings(){
@@ -858,9 +862,11 @@ function incomeFields(it){
   if(!once)f.push({k:'end',l:'تاريخ التوقف (اختياري — اتركه فارغًا لو مستمر)',t:'date'});
   return f;
 }
+const LOCS=['القاهرة','الرياض','الإسكندرية'];
+const expBase=e=>(+e.fx>0&&e.cur!==S.settings.base)?(+e.amount||0)*e.fx:toBase(e.amount,e.cur);
 const CUR_COMMON=['USD','EUR','SAR','AED','GBP','KWD','QAR','BHD','OMR','JOD','TRY','CHF','CAD'];
 const curList=()=>[...new Set([S.settings.base,...Object.keys(S.settings.rates),...CUR_COMMON])];
-const expenseFields=()=>[{k:'date',l:'التاريخ',t:'date'},{k:'cat',l:'التصنيف',t:'sel',o:EXP_CATS,d:EXP_CATS[0]},{k:'amount',l:'المبلغ',t:'num'},{k:'cur',l:'العملة (أي عملة: اكتب الرمز مثل USD)',t:'curx'},{k:'fx',l:'سعر الصرف لهذا المصروف إلى العملة الأساسية (اختياري — يتجاوز سعر الإعدادات)',t:'num'},{k:'note',l:'ملاحظة (اختياري)',t:'text'}];
+const expenseFields=()=>[{k:'date',l:'التاريخ',t:'date'},{k:'cat',l:'التصنيف',t:'sel',o:EXP_CATS,d:EXP_CATS[0]},{k:'loc',l:'الموقع',t:'sel',o:LOCS,d:LOCS[0]},{k:'amount',l:'المبلغ',t:'num'},{k:'cur',l:'العملة (أي عملة: اكتب الرمز مثل USD)',t:'curx'},{k:'fx',l:'سعر الصرف لهذا المصروف إلى العملة الأساسية (اختياري — يتجاوز سعر الإعدادات)',t:'num'},{k:'note',l:'ملاحظة (اختياري)',t:'text'}];
 
 function incomeView(){
   const n=new Date(),Y=n.getFullYear(),M=n.getMonth();
@@ -885,8 +891,9 @@ function quickExpense(){
   lastCat=cat;selMonth=date.slice(0,7);
   const base=S.settings.base,ccy=(g('qe_cur').trim().toUpperCase()||base),fx=+g('qe_fx')||0;
   if(ccy!==base&&!(fx>0)&&!rate(ccy))return alert('اكتب سعر صرف '+ccy+' إلى '+base+' (أو أضفه في الإعدادات)');
+  const loc=g('qe_loc')||LOCS[0];window.__lloc=loc;
   window.__lcur=ccy;window.__lfx=ccy===base?'':g('qe_fx');
-  const it={id:newId(),date,cat,amount:amt,cur:ccy,note,name:cat,photos:[]};if(ccy!==base&&fx>0)it.fx=fx;
+  const it={id:newId(),date,cat,loc,amount:amt,cur:ccy,note,name:cat,photos:[]};if(ccy!==base&&fx>0)it.fx=fx;
   S.items.expense.push(it);
   save();render();setTimeout(()=>{const e=document.getElementById('qe_amt');if(e)e.focus()},0);
 }
@@ -903,6 +910,7 @@ function expenseView(){
   ${canE('expense')?`<div class="card" style="margin-bottom:12px"><form class="qgrid" onsubmit="event.preventDefault();quickExpense()">
    <div><label>التاريخ</label><input type="date" id="qe_date" value="${defDate}"></div>
    <div><label>التصنيف</label><select id="qe_cat">${EXP_CATS.map(c=>`<option ${c===lastCat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+   <div><label>الموقع</label><select id="qe_loc">${LOCS.map(l=>`<option ${l===(window.__lloc||LOCS[0])?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
    <div><label>المبلغ</label><input type="number" step="any" min="0" id="qe_amt" inputmode="decimal"></div>
    <div><label>العملة</label><input id="qe_cur" list="curlist" dir="ltr" value="${esc(window.__lcur||S.settings.base)}"><datalist id="curlist">${curList().map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>
    <div><label>سعر الصرف (اختياري)</label><input type="number" step="any" min="0" id="qe_fx" inputmode="decimal" placeholder="إلى ${b}" value="${esc(window.__lfx||'')}"></div>
@@ -912,8 +920,9 @@ function expenseView(){
   <div class="card stat"><div class="l">عدد العمليات</div><div class="v">${list.length}</div></div>
   <div class="card stat"><div class="l">متوسط الصرف اليومي</div><div class="v">${F(f.expT/Math.max(1,days))} <small>${b}</small></div></div>
   <div class="card stat"><div class="l">مقارنة بالشهر السابق</div><div class="v ${chg===null?'':chg>0?'badc':'good'}">${chg===null?'—':(chg>0?'▲ ':'▼ ')+Math.abs(chg).toFixed(0)+'%'}</div></div></div>
+  ${list.length?(()=>{const lm={};for(const e of list){const k=e.loc||'غير محدد';lm[k]=(lm[k]||0)+expBase(e)}return `<div class="card" style="margin-bottom:12px"><b>حسب الموقع</b>${Object.entries(lm).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="line"><span>📍 ${esc(k)}</span><span>${F(v)} ${b}</span></div>`).join('')}</div>`})():''}
   ${cats.length?`<div class="card" style="margin-bottom:12px"><b>حسب التصنيف</b>${cats.map(([c,v])=>{const p=f.expT?v/f.expT*100:0;return `<div class="line"><span>${esc(c)}</span><span>${F(v)} <span class="tag">${p.toFixed(0)}%</span></span></div><div class="meter"><i style="width:${p}%"></i></div>`}).join('')}</div>`:''}
-  ${list.length?`<table><tr><th>التاريخ</th><th>التصنيف</th><th>ملاحظة</th><th>المبلغ</th><th>صور</th><th></th></tr>${list.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.cat)}</td><td>${esc(e.note||'')}</td><td>${F(e.amount)} ${esc(e.cur)}${(e.cur!==S.settings.base)?` <small style="color:var(--mut)">≈ ${F((+e.fx>0?e.amount*e.fx:toBase(e.amount,e.cur)))} ${esc(S.settings.base)}</small>`:''}</td><td>${thumbs('expense',e)}</td><td style="white-space:nowrap">${canE('expense')?`<button class="btn sec sm" onclick="openForm('expense','${e.id}')">تعديل</button> <button class="btn del sm" onclick="delItem('expense','${e.id}')">حذف</button>`:''}</td></tr>`).join('')}</table>`:'<div class="card empty">لا توجد مصروفات في هذا الشهر. أضف أول مصروف من النموذج أعلاه.</div>'}`;
+  ${list.length?`<table><tr><th>التاريخ</th><th>التصنيف</th><th>الموقع</th><th>ملاحظة</th><th>المبلغ</th><th>صور</th><th></th></tr>${list.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.cat)}</td><td>${esc(e.loc||'—')}</td><td>${esc(e.note||'')}</td><td>${F(e.amount)} ${esc(e.cur)}${(e.cur!==S.settings.base)?` <small style="color:var(--mut)">≈ ${F((+e.fx>0?e.amount*e.fx:toBase(e.amount,e.cur)))} ${esc(S.settings.base)}</small>`:''}</td><td>${thumbs('expense',e)}</td><td style="white-space:nowrap">${canE('expense')?`<button class="btn sec sm" onclick="openForm('expense','${e.id}')">تعديل</button> <button class="btn del sm" onclick="delItem('expense','${e.id}')">حذف</button>`:''}</td></tr>`).join('')}</table>`:'<div class="card empty">لا توجد مصروفات في هذا الشهر. أضف أول مصروف من النموذج أعلاه.</div>'}`;
 }
 function statsView(){
   const [Y,M]=ym(selMonth),f=monthFlow(Y,M),b=esc(S.settings.base);
@@ -1115,10 +1124,12 @@ function saveCfg(){
 async function googleLogin(){
   busy(true,'جارٍ الاتصال بـ Google...');
   try{
-    G=null;await gToken(true);
+    G=null;let hint='';try{hint=localStorage.getItem('zkm_last_email')||''}catch(e){}
+    try{if(hint)await gToken(false,hint);else throw 0}catch(e){await gToken(true)}
     const r=await gfetch('https://www.googleapis.com/oauth2/v3/userinfo');if(!r.ok)throw new Error('NOEMAIL');
     const ui=await r.json();if(!ui.email)throw new Error('NOEMAIL');
     G.email=String(ui.email).toLowerCase();G.uid=await uidOf(G.email);
+    try{localStorage.setItem('zkm_last_email',G.email)}catch(e){}
     VC=null;G.vaultId=null;G.legacy=null;
     const vs=await dFind(`name='ZKM-vault.json'`),vf=vs.find(x=>x.ownedByMe)||vs[0];
     if(vf){
@@ -1182,6 +1193,7 @@ async function showPw(){
     <button class="btn" id="lbtn">تفعيل الحساب</button></form><button class="lnk" onclick="signOut()">تغيير الحساب</button>`);
   }else{
     showLock(`<form onsubmit="event.preventDefault();doPw()"><div class="note">الحساب: <b dir="ltr">${esc(G.email)}</b></div>
+    ${bioHas()?'<button class="btn" type="button" onclick="bioUnlock()" style="margin-bottom:8px">🖐 فتح بالبصمة</button>':''}
     <label>كلمة المرور</label><input id="lp" type="password" autocomplete="current-password">${errBox}
     <button class="btn" id="lbtn">فتح</button></form>
     ${doc.recWrap?'<button class="lnk" onclick="showRecover()">نسيت كلمة المرور؟ (كود الاسترجاع)</button>':'<div style="color:var(--mut);font-size:13px;margin-top:12px">نسيت كلمة المرور؟ اطلب من المالك كود دعوة جديدًا.</div>'}
@@ -1222,9 +1234,9 @@ async function doRecover(){
     await finishUnlock(p);
   }catch(e){busy(false);lerr(msgOf(e))}
 }
-async function finishUnlock(pw){
-  let doc=await readDoc();let pk8;
-  try{pk8=await unwrapSecret(pw,doc.privWrap)}catch(e){busy(false);lerr('كلمة المرور غير صحيحة');return}
+async function finishUnlock(pw,pk8in){
+  let doc=await readDoc();let pk8=pk8in;
+  if(!pk8){try{pk8=await unwrapSecret(pw,doc.privWrap)}catch(e){busy(false);lerr('كلمة المرور غير صحيحة');return}}
   V=newV(doc,await rsaPriv(pk8));
   V.keys=await loadGrants(doc);
   if(G.legacy){await migrateVault(doc);doc=await readDoc();V.keyDoc=doc;V.files=doc.files||{}}
@@ -1259,8 +1271,53 @@ async function signOut(){
   const t=G&&G.token;G=null;tokClient=null;
   try{if(t&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}
 }
-let idleT=null;
-function bump(){clearTimeout(idleT);if(V)idleT=setTimeout(()=>lock(),15*60*1000)}
+/* ---------- مدة الجلسة (لكل جهاز) ---------- */
+const IDLE_OPTS=[[15,'15 دقيقة'],[60,'ساعة'],[480,'8 ساعات'],[1440,'24 ساعة'],[10080,'7 أيام']];
+function idleMin(){try{const v=+localStorage.getItem('zkm_idle');return v>0?v:480}catch(e){return 480}}
+function setIdle(v){try{localStorage.setItem('zkm_idle',String(+v))}catch(e){}bump()}
+let idleT=null,lastAct=Date.now();
+function bump(){lastAct=Date.now();clearTimeout(idleT);if(V)idleT=setTimeout(()=>lock(),Math.min(idleMin()*60000,2e9))}
+if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(V&&!document.hidden&&Date.now()-lastAct>idleMin()*60000)lock()});
+
+/* ---------- فتح بالبصمة (WebAuthn + PRF) ---------- */
+const bioOK=()=>!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create&&navigator.credentials.get);
+const bioKey=()=>'zkm_bio_'+(G&&G.uid);
+function bioRec(){try{return JSON.parse(localStorage.getItem(bioKey())||'null')}catch(e){return null}}
+const bioHas=()=>bioOK()&&!!bioRec();
+const prfOf=r=>{const x=r.getClientExtensionResults&&r.getClientExtensionResults();const f=x&&x.prf&&x.prf.results&&x.prf.results.first;return f?new Uint8Array(f.buffer?f.buffer.slice(f.byteOffset,f.byteOffset+f.byteLength):f):null};
+async function bioEnable(){
+  if(!V||!bioOK())return alert('هذا المتصفح أو الجهاز لا يدعم البصمة');
+  const pw=await askPw('تفعيل البصمة','اكتب كلمة مرورك الحالية لتأكيد التفعيل على هذا الجهاز.',false);if(!pw)return;
+  try{
+    const doc=await readDoc();let pk8;
+    try{pk8=await unwrapSecret(pw,doc.privWrap)}catch(e){return alert('كلمة المرور غير صحيحة')}
+    const salt=rnd(32);
+    const cred=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'MyAssets'},user:{id:te.encode(G.uid),name:G.email,displayName:G.email},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
+      extensions:{prf:{eval:{first:salt}}},timeout:60000}});
+    let prf=prfOf(cred);
+    if(!prf){
+      const x=cred.getClientExtensionResults&&cred.getClientExtensionResults();
+      if(!(x&&x.prf&&x.prf.enabled))return alert('جهازك أو متصفحك لا يدعم البصمة لهذا الغرض (يلزم Chrome حديث على أندرويد أو Safari 18 على آيفون). استمر بكلمة المرور.');
+      const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:cred.rawId}],userVerification:'required',extensions:{prf:{eval:{first:salt}}},timeout:60000}});
+      prf=prfOf(a);if(!prf)return alert('تعذّر تفعيل البصمة على هذا الجهاز');
+    }
+    const e=await enc(await aesImport(prf.slice(0,32),false),pk8);
+    localStorage.setItem(bioKey(),JSON.stringify({id:b64(cred.rawId),salt:b64(salt),iv:e.iv,ct:e.ct}));
+    alert('تم تفعيل الفتح بالبصمة على هذا الجهاز');render();
+  }catch(e){alert('لم يكتمل تفعيل البصمة: '+(e&&e.name==='NotAllowedError'?'تم الإلغاء':msgOf(e)))}
+}
+function bioDisable(){try{localStorage.removeItem(bioKey())}catch(e){}render()}
+async function bioUnlock(){
+  const r=bioRec();if(!r)return;
+  try{
+    const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(r.id)}],userVerification:'required',extensions:{prf:{eval:{first:unb64(r.salt)}}},timeout:60000}});
+    const prf=prfOf(a);if(!prf)return lerr('البصمة لم تُرجع مفتاحًا. ادخل بكلمة المرور.');
+    let pk8;try{pk8=await dec(await aesImport(prf.slice(0,32),false),r)}catch(e){bioDisable();return lerr('البصمة المحفوظة لم تعد صالحة. ادخل بكلمة المرور ثم فعّلها من جديد.')}
+    try{await finishUnlock(null,pk8)}catch(e){try{localStorage.removeItem(bioKey())}catch(x){}V=null;lerr('انتهت صلاحية البصمة (تغيّرت المفاتيح). ادخل بكلمة المرور ثم فعّلها من جديد.')}
+  }catch(e){lerr(e&&e.name==='NotAllowedError'?'تم إلغاء البصمة':msgOf(e))}
+}
 ['click','keydown','touchstart','mousemove'].forEach(e=>addEventListener(e,()=>{if(V)bump()},{passive:true}));
 addEventListener('beforeunload',e=>{if(V&&(V.dirty.size||V.pdirty.size||V.busy)){e.preventDefault();e.returnValue=''}});
 
