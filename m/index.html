@@ -79,7 +79,6 @@ body.locked header,body.locked nav,body.locked main{display:none}
 .legend{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-bottom:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-left:5px}
 #adm{width:min(560px,96vw)}
-
 /* ===== نسخة الموبايل ===== */
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{padding-top:env(safe-area-inset-top);overscroll-behavior-y:contain}
@@ -618,7 +617,13 @@ const CAR_MODELS={
 };
 const brandShort=b=>String(b||'').split(' (')[0];
 const carModel=i=>i.model==='أخرى'?(i.modelOther||''):(i.model||i.modelOther||'');
+const RENT_DIR=['دخل (أنا أؤجرها)','مصروف (أنا أدفع الإيجار)'];
 function propFields(kind,it){
+  const f=propFields0(kind,it),i=f.findIndex(x=>x.k==='rent');
+  if(i>=0)f.splice(i+1,0,{k:'rentDir',l:'الإيجار: دخل لي أم أنا أدفعه؟ (يُسجَّل تلقائيًا كل شهر)',t:'sel',o:RENT_DIR,d:RENT_DIR[0]},{k:'rentFrom',l:'بداية احتساب الإيجار (اختياري — الافتراضي تاريخ إضافة العقار)',t:'date'});
+  return f;
+}
+function propFields0(kind,it){
   it=it||{};
   const K={k:'kind',l:'نوع الملكية',t:'sel',o:KINDS,re:'kind'};
   const NM=l=>({k:'name',l,t:'text'});
@@ -864,25 +869,48 @@ function occInMonth(start,iv,end,Y,M,maxN){
   if(end){const dim=new Date(Y,M+1,0).getDate();if(new Date(Y,M,Math.min(d,dim))>new Date(end+'T00:00:00'))return 0}
   return 1;
 }
-function monthFlow(Y,M){
-  const k=mkey(Y,M),inc={},exp={};let incT=0,expT=0,instT=0;
-  for(const i of S.items.income){
-    const n=occInMonth(i.start,ivl(i),i.end,Y,M);
-    if(n){const v=toBase(i.amount,i.cur)*n,t=i.itype||'أخرى';incT+=v;inc[t]=(inc[t]||0)+v}
-  }
-  for(const e of S.items.expense){
-    if((e.date||'').slice(0,7)===k){const v=(+e.fx>0&&e.cur!==S.settings.base)?(+e.amount||0)*e.fx:toBase(e.amount,e.cur),c=e.cat||'أخرى';expT+=v;exp[c]=(exp[c]||0)+v}
+const createdOf=p=>{const t=parseInt(String(p.id||'').slice(0,8),36);return (t>1.4e12&&t<4e12)?new Date(t):new Date()};
+const rentOn=(p,Y,M)=>{if(!(+p.rent>0))return false;const d=p.rentFrom?new Date(p.rentFrom+'T00:00:00'):createdOf(p);return Y*12+M>=d.getFullYear()*12+d.getMonth()};
+function liabOcc(l,Y,M){
+  const amt=+l.monthly;if(!(amt>0)||!l.nextDue||isDone(l))return 0;
+  const once=isOnce(l);let maxN=0;
+  if(!once&&!l.endDate&&+l.total>0)maxN=Math.max(1,Math.ceil(+l.total/amt));
+  return occInMonth(l.nextDue,once?0:ivl(l),once?'':l.endDate,Y,M,maxN);
+}
+/* بنود تلقائية لشهر: إيجارات (دخل/مصروف) + أقساط والتزامات مستحقة */
+function autoRows(Y,M){
+  const out=[];
+  for(const p of S.items.property){
+    if(!rentOn(p,Y,M))continue;
+    const exp=p.rentDir===RENT_DIR[1];
+    out.push({k:exp?'rentE':'rentI',name:p.name||'عقار',amt:+p.rent,cur:p.cur,b:toBase(p.rent,p.cur)});
   }
   for(const l of S.items.liability){
-    const amt=+l.monthly;if(!(amt>0)||!l.nextDue||isDone(l))continue;
-    const once=isOnce(l);let maxN=0;
-    if(!once&&!l.endDate&&+l.total>0)maxN=Math.max(1,Math.ceil(+l.total/amt));
-    const n=occInMonth(l.nextDue,once?0:ivl(l),once?'':l.endDate,Y,M,maxN);
-    if(n)instT+=toBase(l.monthly,l.cur)*n;
+    const n=liabOcc(l,Y,M);if(!n)continue;
+    const d=+String(l.nextDue).split('-')[2]||1,dim=new Date(Y,M+1,0).getDate();
+    out.push({k:'due',id:l.id,name:l.name,amt:+l.monthly*n,cur:l.cur,b:toBase(l.monthly,l.cur)*n,date:`${Y}-${String(M+1).padStart(2,'0')}-${String(Math.min(d,dim)).padStart(2,'0')}`});
   }
-  return {k,inc,incT,exp,expT,instT};
+  return out;
 }
-function incomeFields(it){
+function monthFlow(Y,M){
+  const k=mkey(Y,M),inc={},exp={};let incT=0,expT=0,instT=0;const locI={},locE={};
+  for(const i of S.items.income){
+    const n=occInMonth(i.start,ivl(i),i.end,Y,M);
+    if(n){const v=toBase(i.amount,i.cur)*n,t=i.itype||'أخرى';incT+=v;inc[t]=(inc[t]||0)+v;const L=locOf(i);locI[L]=(locI[L]||0)+v}
+  }
+  for(const e of S.items.expense){
+    if((e.date||'').slice(0,7)===k){const v=(+e.fx>0&&e.cur!==S.settings.base)?(+e.amount||0)*e.fx:toBase(e.amount,e.cur),c=e.cat||'أخرى';expT+=v;exp[c]=(exp[c]||0)+v;const L=locOf(e);locE[L]=(locE[L]||0)+v}
+  }
+  for(const r of autoRows(Y,M)){
+    const L=locOf(r);
+    if(r.k==='rentI'){incT+=r.b;inc['إيجار عقارات (تلقائي)']=(inc['إيجار عقارات (تلقائي)']||0)+r.b;locI[L]=(locI[L]||0)+r.b}
+    else if(r.k==='rentE'){expT+=r.b;exp['إيجار (تلقائي)']=(exp['إيجار (تلقائي)']||0)+r.b;locE[L]=(locE[L]||0)+r.b}
+    else{instT+=r.b;locE[L]=(locE[L]||0)+r.b}
+  }
+  return {k,inc,incT,exp,expT,instT,locI,locE};
+}
+function incomeFields(it){const f=incomeFields0(it);f.push(LOCF);return f}
+function incomeFields0(it){
   const once=isOnce(it);
   const f=[{k:'name',l:'الاسم (مثال: راتب الشركة، بونص نهاية السنة)',t:'text'},
     {k:'itype',l:'النوع',t:'sel',o:INC_TYPES,d:'راتب'},
@@ -900,10 +928,12 @@ const PAY_CAT='أقساط والتزامات (سداد)';if(!EXP_CATS.includes(P
 const isDone=i=>!!(i.paid||i.done);
 function addMonthsKeep(ds,n,day){const [y,m,d]=ds.split('-').map(Number),D=day||d,t=m-1+n,Y=y+Math.floor(t/12),Mo=((t%12)+12)%12,dim=new Date(Y,Mo+1,0).getDate();return `${Y}-${String(Mo+1).padStart(2,'0')}-${String(Math.min(D,dim)).padStart(2,'0')}`}
 const LOCS=['القاهرة','الرياض','الإسكندرية'];
+const LOCF={k:'loc',l:'الموقع',t:'sel',o:LOCS,blank:true,blankL:'تلقائي (SAR = الرياض، غيرها = القاهرة)',d:''};
+const locOf=e=>e.loc||(e.cur==='SAR'?'الرياض':'القاهرة');
 const expBase=e=>(+e.fx>0&&e.cur!==S.settings.base)?(+e.amount||0)*e.fx:toBase(e.amount,e.cur);
 const CUR_COMMON=['USD','EUR','SAR','AED','GBP','KWD','QAR','BHD','OMR','JOD','TRY','CHF','CAD'];
 const curList=()=>[...new Set([S.settings.base,...Object.keys(S.settings.rates),...CUR_COMMON])];
-const expenseFields=()=>[{k:'date',l:'التاريخ',t:'date'},{k:'cat',l:'التصنيف',t:'sel',o:EXP_CATS,d:EXP_CATS[0]},{k:'loc',l:'الموقع',t:'sel',o:LOCS,d:LOCS[0]},{k:'amount',l:'المبلغ',t:'num'},{k:'cur',l:'العملة (أي عملة: اكتب الرمز مثل USD)',t:'curx'},{k:'fx',l:'سعر الصرف لهذا المصروف إلى العملة الأساسية (اختياري — يتجاوز سعر الإعدادات)',t:'num'},{k:'note',l:'ملاحظة (اختياري)',t:'text'}];
+const expenseFields=()=>[{k:'date',l:'التاريخ',t:'date'},{k:'cat',l:'التصنيف',t:'sel',o:EXP_CATS,d:EXP_CATS[0]},LOCF,{k:'amount',l:'المبلغ',t:'num'},{k:'cur',l:'العملة (أي عملة: اكتب الرمز مثل USD)',t:'curx'},{k:'fx',l:'سعر الصرف لهذا المصروف إلى العملة الأساسية (اختياري — يتجاوز سعر الإعدادات)',t:'num'},{k:'note',l:'ملاحظة (اختياري)',t:'text'}];
 
 function incomeView(){
   const n=new Date(),Y=n.getFullYear(),M=n.getMonth();
@@ -911,13 +941,14 @@ function incomeView(){
   let tot=0;
   const rows=items.map(i=>{
     const v=occInMonth(i.start,ivl(i),i.end,Y,M)*toBase(i.amount,i.cur);tot+=v;
-    return `<tr><td>${esc(i.name)}</td><td>${esc(i.itype||'—')}</td><td>${esc(freqLabel(i))}</td><td>${F(i.amount)} ${esc(i.cur)}</td><td>${esc(i.start||'—')}</td><td>${(!isOnce(i)&&i.end)?esc(i.end):'—'}</td><td>${v?F(v):'—'}</td><td>${thumbs('income',i)}</td>
+    return `<tr><td>${esc(i.name)}</td><td>${esc(i.itype||'—')}</td><td>${esc(locOf(i))}</td><td>${esc(freqLabel(i))}</td><td>${F(i.amount)} ${esc(i.cur)}</td><td>${esc(i.start||'—')}</td><td>${(!isOnce(i)&&i.end)?esc(i.end):'—'}</td><td>${v?F(v):'—'}</td><td>${thumbs('income',i)}</td>
     <td style="white-space:nowrap">${canE('income')?`<button class="btn sec sm" onclick="openForm('income','${i.id}')">تعديل</button> <button class="btn del sm" onclick="delItem('income','${i.id}')">حذف</button>`:''}</td></tr>`;
   }).join('');
   return `<div class="bar"><h2>💵 الدخل</h2>${canE('income')?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="openForm('income',null,{rec:'متكرر',itype:'راتب'})">+ دخل دوري (راتب...)</button><button class="btn sec" onclick="openForm('income',null,{rec:'مرة واحدة',itype:'بونص / مكافأة',start:today()})">+ دخل لمرة واحدة (بونص / أوفر تايم)</button></div>`:''}</div>
+  ${autoCard(...ym(selMonth),['rentI'])}
   <div class="note">سجّل الراتب كدخل دوري بتاريخ أول استلام. أما البونص والساعات الإضافية فسجّلها «لمرة واحدة» بتاريخ استلامها. لو زاد الراتب، أوقف القديم بتاريخ التوقف وأضف الجديد.</div>
-  ${items.length?`<table><tr><th>الاسم</th><th>النوع</th><th>التكرار</th><th>المبلغ</th><th>البداية / التاريخ</th><th>التوقف</th><th>هذا الشهر</th><th>صور</th><th></th></tr>${rows}
-  <tr><td colspan="9"><b>المتوقع هذا الشهر: ${F(tot)} ${esc(S.settings.base)}</b></td></tr></table>`:'<div class="card empty">لم تسجل دخلًا بعد.</div>'}`;
+  ${items.length?`<table><tr><th>الاسم</th><th>النوع</th><th>الموقع</th><th>التكرار</th><th>المبلغ</th><th>البداية / التاريخ</th><th>التوقف</th><th>هذا الشهر</th><th>صور</th><th></th></tr>${rows}
+  <tr><td colspan="10"><b>المتوقع هذا الشهر: ${F(tot)} ${esc(S.settings.base)}</b></td></tr></table>`:'<div class="card empty">لم تسجل دخلًا بعد.</div>'}`;
 }
 function payLiab(id){
   if(!canE('liability')||!canE('expense'))return alert('تحتاج صلاحية تعديل «الالتزامات» و«المصروفات» معًا');
@@ -926,7 +957,7 @@ function payLiab(id){
   const a=prompt('المبلغ المدفوع ('+l.cur+') — '+l.name,def);if(a===null)return;
   const amt=+a;if(!(amt>0))return alert('اكتب مبلغًا صحيحًا');
   const t=today(),eid=newId(),snap={due:l.nextDue||'',total:l.total===undefined?null:l.total,day:l.dueDay||null};
-  S.items.expense.push({id:eid,date:t,cat:PAY_CAT,loc:window.__lloc||LOCS[0],amount:amt,cur:l.cur,note:'سداد: '+l.name,name:l.name,liab:l.id,photos:[]});
+  S.items.expense.push({id:eid,date:t,cat:PAY_CAT,loc:window.__lloc||'',amount:amt,cur:l.cur,note:'سداد: '+l.name,name:l.name,liab:l.id,photos:[]});
   (l.pays=l.pays||[]).push({d:t,amt,eid,snap});
   if(isOnce(l)){l.paid=true}
   else{
@@ -948,6 +979,12 @@ function undoPay(id){
   if(p.snap.day)l.dueDay=p.snap.day;else delete l.dueDay;
   l.paid=false;l.done=false;save();render();
 }
+function autoCard(Y,M,only){
+  const rows=autoRows(Y,M).filter(r=>only?only.includes(r.k):r.k!=='rentI');
+  if(!rows.length)return '';
+  const T={rentI:'إيجار (دخل)',rentE:'إيجار (مصروف)',due:'قسط / التزام مستحق'};
+  return `<div class="card" style="margin-bottom:12px"><b>⚙ مُدرَج تلقائيًا في هذا الشهر</b>${rows.map(r=>`<div class="line"><span>${esc(r.name)} <span class="tag ${r.k==='rentI'?'g':''}">${T[r.k]}</span> <span class="tag">📍 ${esc(locOf(r))}</span></span><span>${F(r.amt)} ${esc(r.cur)}</span></div>`).join('')}<div class="note" style="margin-top:8px">تُضاف هذه البنود للإجماليات والإحصائيات دون إدخال يدوي. عند الدفع الفعلي اضغط «تم الدفع» فيتحول القسط إلى مصروف حقيقي وينتقل للموعد التالي.</div></div>`;
+}
 function dueLiabCard(){
   if(!canR('liability'))return '';
   const L=S.items.liability.filter(l=>!isDone(l)).sort((a,b)=>(a.nextDue||'9999').localeCompare(b.nextDue||'9999'));
@@ -964,7 +1001,7 @@ function quickExpense(){
   lastCat=cat;selMonth=date.slice(0,7);
   const base=S.settings.base,ccy=(g('qe_cur').trim().toUpperCase()||base),fx=+g('qe_fx')||0;
   if(ccy!==base&&!(fx>0)&&!rate(ccy))return alert('اكتب سعر صرف '+ccy+' إلى '+base+' (أو أضفه في الإعدادات)');
-  const loc=g('qe_loc')||LOCS[0];window.__lloc=loc;
+  const loc=g('qe_loc');window.__lloc=loc;
   window.__lcur=ccy;window.__lfx=ccy===base?'':g('qe_fx');
   const it={id:newId(),date,cat,loc,amount:amt,cur:ccy,note,name:cat,photos:[]};if(ccy!==base&&fx>0)it.fx=fx;
   S.items.expense.push(it);
@@ -976,27 +1013,28 @@ function expenseView(){
   const now=new Date(),isCur=selMonth===mkey(now.getFullYear(),now.getMonth());
   const days=isCur?now.getDate():new Date(Y,M+1,0).getDate();
   const defDate=isCur?today():selMonth+'-01';
-  const cats=Object.entries(f.exp).sort((a,b)=>b[1]-a[1]);
-  const chg=pf.expT>0?((f.expT-pf.expT)/pf.expT*100):null;
+  const catsO=Object.assign({},f.exp);if(f.instT)catsO['أقساط والتزامات (مستحقة تلقائيًا)']=f.instT;const totAll=f.expT+f.instT;const cats=Object.entries(catsO).sort((a,b)=>b[1]-a[1]);
+  const chg=(pf.expT+pf.instT)>0?(((f.expT+f.instT)-(pf.expT+pf.instT))/(pf.expT+pf.instT)*100):null;
   const b=esc(S.settings.base);
   return `<div class="bar"><h2>🧾 المصروفات — ${esc(monthLabel(selMonth))}</h2>${monthNav()}</div>
   ${canE('expense')?`<div class="card" style="margin-bottom:12px"><form class="qgrid" onsubmit="event.preventDefault();quickExpense()">
    <div><label>التاريخ</label><input type="date" id="qe_date" value="${defDate}"></div>
    <div><label>التصنيف</label><select id="qe_cat">${EXP_CATS.map(c=>`<option ${c===lastCat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
-   <div><label>الموقع</label><select id="qe_loc">${LOCS.map(l=>`<option ${l===(window.__lloc||LOCS[0])?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
+   <div><label>الموقع</label><select id="qe_loc"><option value="">تلقائي</option>${LOCS.map(l=>`<option ${l===window.__lloc?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
    <div><label>المبلغ</label><input type="number" step="any" min="0" id="qe_amt" inputmode="decimal"></div>
    <div><label>العملة</label><input id="qe_cur" list="curlist" dir="ltr" value="${esc(window.__lcur||S.settings.base)}"><datalist id="curlist">${curList().map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>
    <div><label>سعر الصرف (اختياري)</label><input type="number" step="any" min="0" id="qe_fx" inputmode="decimal" placeholder="إلى ${b}" value="${esc(window.__lfx||'')}"></div>
    <div><label>ملاحظة (اختياري)</label><input id="qe_note"></div>
    <div><button class="btn" style="width:100%">+ إضافة</button></div></form></div>`:''}
+  ${autoCard(Y,M)}
   ${dueLiabCard()}
-  <div class="grid"><div class="card stat"><div class="l">إجمالي مصروفات الشهر</div><div class="v badc">${F(f.expT)} <small>${b}</small></div></div>
+  <div class="grid"><div class="card stat"><div class="l">إجمالي مصروفات الشهر (مع الأقساط المستحقة والإيجار التلقائي)</div><div class="v badc">${F(f.expT+f.instT)} <small>${b}</small></div></div>
   <div class="card stat"><div class="l">عدد العمليات</div><div class="v">${list.length}</div></div>
-  <div class="card stat"><div class="l">متوسط الصرف اليومي</div><div class="v">${F(f.expT/Math.max(1,days))} <small>${b}</small></div></div>
+  <div class="card stat"><div class="l">متوسط الصرف اليومي</div><div class="v">${F((f.expT+f.instT)/Math.max(1,days))} <small>${b}</small></div></div>
   <div class="card stat"><div class="l">مقارنة بالشهر السابق</div><div class="v ${chg===null?'':chg>0?'badc':'good'}">${chg===null?'—':(chg>0?'▲ ':'▼ ')+Math.abs(chg).toFixed(0)+'%'}</div></div></div>
-  ${list.length?(()=>{const lm={};for(const e of list){const k=e.loc||'غير محدد';lm[k]=(lm[k]||0)+expBase(e)}return `<div class="card" style="margin-bottom:12px"><b>حسب الموقع</b>${Object.entries(lm).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="line"><span>📍 ${esc(k)}</span><span>${F(v)} ${b}</span></div>`).join('')}</div>`})():''}
-  ${cats.length?`<div class="card" style="margin-bottom:12px"><b>حسب التصنيف</b>${cats.map(([c,v])=>{const p=f.expT?v/f.expT*100:0;return `<div class="line"><span>${esc(c)}</span><span>${F(v)} <span class="tag">${p.toFixed(0)}%</span></span></div><div class="meter"><i style="width:${p}%"></i></div>`}).join('')}</div>`:''}
-  ${list.length?`<table><tr><th>التاريخ</th><th>التصنيف</th><th>الموقع</th><th>ملاحظة</th><th>المبلغ</th><th>صور</th><th></th></tr>${list.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.cat)}</td><td>${esc(e.loc||'—')}</td><td>${esc(e.note||'')}</td><td>${F(e.amount)} ${esc(e.cur)}${(e.cur!==S.settings.base)?` <small style="color:var(--mut)">≈ ${F((+e.fx>0?e.amount*e.fx:toBase(e.amount,e.cur)))} ${esc(S.settings.base)}</small>`:''}</td><td>${thumbs('expense',e)}</td><td style="white-space:nowrap">${canE('expense')?`<button class="btn sec sm" onclick="openForm('expense','${e.id}')">تعديل</button> <button class="btn del sm" onclick="delItem('expense','${e.id}')">حذف</button>`:''}</td></tr>`).join('')}</table>`:'<div class="card empty">لا توجد مصروفات في هذا الشهر. أضف أول مصروف من النموذج أعلاه.</div>'}`;
+  ${Object.keys(f.locE).length?(()=>{const lm=f.locE;return `<div class="card" style="margin-bottom:12px"><b>حسب الموقع</b>${Object.entries(lm).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="line"><span>📍 ${esc(k)}</span><span>${F(v)} ${b}</span></div>`).join('')}</div>`})():''}
+  ${cats.length?`<div class="card" style="margin-bottom:12px"><b>حسب التصنيف</b>${cats.map(([c,v])=>{const p=totAll?v/totAll*100:0;return `<div class="line"><span>${esc(c)}</span><span>${F(v)} <span class="tag">${p.toFixed(0)}%</span></span></div><div class="meter"><i style="width:${p}%"></i></div>`}).join('')}</div>`:''}
+  ${list.length?`<table><tr><th>التاريخ</th><th>التصنيف</th><th>الموقع</th><th>ملاحظة</th><th>المبلغ</th><th>صور</th><th></th></tr>${list.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.cat)}</td><td>${esc(locOf(e))}</td><td>${esc(e.note||'')}</td><td>${F(e.amount)} ${esc(e.cur)}${(e.cur!==S.settings.base)?` <small style="color:var(--mut)">≈ ${F((+e.fx>0?e.amount*e.fx:toBase(e.amount,e.cur)))} ${esc(S.settings.base)}</small>`:''}</td><td>${thumbs('expense',e)}</td><td style="white-space:nowrap">${canE('expense')?`<button class="btn sec sm" onclick="openForm('expense','${e.id}')">تعديل</button> <button class="btn del sm" onclick="delItem('expense','${e.id}')">حذف</button>`:''}</td></tr>`).join('')}</table>`:'<div class="card empty">لا توجد مصروفات في هذا الشهر. أضف أول مصروف من النموذج أعلاه.</div>'}`;
 }
 function statsView(){
   const [Y,M]=ym(selMonth),f=monthFlow(Y,M),b=esc(S.settings.base);
@@ -1012,6 +1050,7 @@ function statsView(){
   <label class="noprint" style="color:var(--ink);margin:0 0 10px"><input type="checkbox" ${incInst?'checked':''} onchange="incInst=this.checked;render()">تضمين الأقساط المستحقة في هذا الشهر (من صفحة «الالتزامات») ضمن المصروفات</label>
   <div class="grid">${st('الدخل',f.incT,'good')}${st('المصروفات المسجلة',f.expT,'badc')}${paidL?st('منها مسدد من الالتزامات',paidL,'badc'):''}${incInst?st('أقساط مستحقة',f.instT,'badc'):''}${st('إجمالي الصادر',out,'badc')}${st('الصافي (المتبقي)',net,net>=0?'good':'badc')}<div class="card stat"><div class="l">نسبة الادخار</div><div class="v ${rate===null?'':rate>=0?'good':'badc'}">${rate===null?'—':rate.toFixed(0)+'%'}</div></div></div>
   <div class="grid"><div class="card"><b>الدخل حسب النوع</b>${rowsOf(f.inc,f.incT)}</div><div class="card"><b>المصروفات حسب التصنيف</b>${rowsOf(expRows,out)}</div></div>
+  ${(()=>{const ks=[...new Set([...Object.keys(f.locI),...Object.keys(f.locE)])];return ks.length?`<div class="card" style="margin-bottom:12px"><b>📍 حسب الموقع</b>${ks.map(k=>`<div class="line"><span>${esc(k)}</span><span><span class="good">+${F(f.locI[k]||0)}</span> / <span class="badc">−${F(f.locE[k]||0)}</span> ${b}</span></div>`).join('')}</div>`:''})()}
   <div class="card" style="margin-bottom:12px"><b>آخر 12 شهرًا</b>
    <div class="legend"><span><i style="background:var(--pri)"></i>الدخل</span><span><i style="background:var(--bad)"></i>الصادر</span></div>
    <div class="chart">${ms.map(x=>`<div class="mcol ${x.k===selMonth?'sel':''}" title="${esc(monthLabel(x.k))} — دخل ${F(x.inc)} / صادر ${F(x.out)}"><div class="bars"><i class="b in" style="height:${x.inc/mx*100}%"></i><i class="b out" style="height:${x.out/mx*100}%"></i></div><small>${esc(monthLabel(x.k,true))}</small></div>`).join('')}</div></div>
@@ -1038,7 +1077,7 @@ function renderForm(){
     if(f.k==='name'&&it.autoName)v='';
     const oc=f.re?` onchange="formChange('${f.re}')"`:'';
     if(f.t==='bool')h+=`<label style="color:var(--ink)"><input type="checkbox" id="f_${f.k}" ${v?'checked':''}>${f.l}</label>`;
-    else if(f.t==='sel')h+=`<label>${f.l}</label><select id="f_${f.k}"${oc}>${f.blank?'<option value="">— اختر —</option>':''}${f.o.map(o=>`<option ${String(o)===String(v)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    else if(f.t==='sel')h+=`<label>${f.l}</label><select id="f_${f.k}"${oc}>${f.blank?`<option value="">${f.blankL||'— اختر —'}</option>`:''}${f.o.map(o=>`<option ${String(o)===String(v)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
     else if(f.t==='curx')h+=`<label>${f.l}</label><input id="f_${f.k}" list="curlist" dir="ltr" value="${esc(v||S.settings.base)}"><datalist id="curlist">${curList().map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
     else if(f.t==='cur')h+=`<label>${f.l}</label><select id="f_${f.k}">${cs.map(o=>`<option ${o===(v||S.settings.base)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
     else h+=`<label>${f.l}</label><input id="f_${f.k}" type="${f.t==='num'?'number':f.t==='date'?'date':'text'}" ${f.t==='num'?'step="any" min="0"':''} value="${esc(v)}">`;
