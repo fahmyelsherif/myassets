@@ -57,7 +57,7 @@ body.locked header,body.locked nav,body.locked main{display:none}
 .lockbox h2{margin:0 0 12px;text-align:center}
 .lockbox .btn{width:100%;margin-top:14px;padding:10px}
 .lockbox .lnk{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font:inherit;display:block;margin:12px auto 0}
-.qgrid{display:grid;grid-template-columns:150px 1.2fr 130px 1.4fr auto;gap:8px;align-items:end}
+.qgrid{display:grid;grid-template-columns:140px 1fr 110px 90px 110px 1.2fr auto;gap:8px;align-items:end}
 @media(max-width:760px){.qgrid{grid-template-columns:1fr 1fr}}
 .mnav{display:flex;gap:6px;align-items:center}.mnav input{width:auto}
 .meter{height:6px;background:#eef1ef;border-radius:4px;margin:-2px 0 8px}.meter i{display:block;height:100%;background:var(--pri);border-radius:4px}
@@ -164,16 +164,34 @@ async function gjson(url,opt){
   if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}
   return r.status===204?null:r.json();
 }
-const dMeta=id=>gjson(`${DAPI}/files/${id}?fields=id,name,version,ownedByMe,capabilities(canEdit)`);
-async function dRead(id){const r=await gfetch(`${DAPI}/files/${id}?alt=media`);if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.text()}
+const pMeta=id=>gjson(`${DAPI}/files/${id}?fields=id,name,version,ownedByMe,capabilities(canEdit)`);
+async function pRead(id){const r=await gfetch(`${DAPI}/files/${id}?alt=media`);if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.text()}
 const dFind=q=>gjson(`${DAPI}/files?q=${encodeURIComponent(q+' and trashed=false')}&fields=files(id,name,version,ownedByMe,capabilities(canEdit))&pageSize=100&spaces=drive`).then(x=>x.files||[]);
-async function dCreate(name,text){
+async function pCreate(name,text){
   const b='zkm'+Math.random().toString(36).slice(2),meta=JSON.stringify({name,mimeType:'application/json',writersCanShare:false});
   const body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${text}\r\n--${b}--`;
   return gjson(`${UAPI}/files?uploadType=multipart&fields=id,version`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});
 }
-const dWrite=(id,text)=>gjson(`${UAPI}/files/${id}?uploadType=media&fields=version`,{method:'PATCH',headers:{'Content-Type':'application/json; charset=UTF-8'},body:text});
-const dDel=id=>gjson(`${DAPI}/files/${id}`,{method:'DELETE'});
+const pWrite=(id,text)=>gjson(`${UAPI}/files/${id}?uploadType=media&fields=version`,{method:'PATCH',headers:{'Content-Type':'application/json; charset=UTF-8'},body:text});
+const pDel=id=>gjson(`${DAPI}/files/${id}`,{method:'DELETE'});
+/* ---- خزنة من ملف واحد: كل "الملفات" المنطقية (أقسام/صور/مفاتيح المستخدمين) تُحفظ داخل ZKM-vault.json ---- */
+const isV=id=>typeof id==='string'&&id.startsWith('v:');
+let VC=null;
+async function vLoad(maxAge){
+  if(VC&&Date.now()-VC.at<=maxAge)return VC.obj;
+  const o=JSON.parse(await pRead(G.vaultId));if(!o.f)o.f={};
+  VC={at:Date.now(),obj:o};return o;
+}
+async function vEnt(id){const o=await vLoad(2000),e=o.f[id.slice(2)];if(!e){const x=new Error('HTTP 404');x.status=404;throw x}return e}
+async function dMeta(id){if(!isV(id))return pMeta(id);const e=await vEnt(id);return {id,version:e.ver,ownedByMe:!!(V&&V.isOwner),capabilities:{canEdit:true}}}
+async function dRead(id){if(!isV(id))return pRead(id);return (await vEnt(id)).t}
+async function dWrite(id,text){
+  if(!isV(id))return pWrite(id,text);
+  const o=await vLoad(0),n=id.slice(2),e=o.f[n],ver=(e?e.ver:0)+1;
+  o.f[n]={t:text,ver};await pWrite(G.vaultId,JSON.stringify(o));VC.at=Date.now();return {version:ver};
+}
+async function dDel(id){if(!isV(id))return pDel(id);const o=await vLoad(0);delete o.f[id.slice(2)];await pWrite(G.vaultId,JSON.stringify(o));VC.at=Date.now()}
+const vFresh=async()=>{if(G&&G.vaultId)await vLoad(0)};
 const dShare=(id,email,role)=>gjson(`${DAPI}/files/${id}/permissions?sendNotificationEmail=false&fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',role,emailAddress:email})});
 const dPerms=id=>gjson(`${DAPI}/files/${id}/permissions?fields=permissions(id,emailAddress,role)`).then(x=>x.permissions||[]);
 const dPermSet=(id,pid,role)=>gjson(`${DAPI}/files/${id}/permissions/${pid}?fields=id`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({role})});
@@ -187,9 +205,9 @@ async function pickShared(){
   return new Promise(res=>{
     const view=new google.picker.DocsView(google.picker.ViewId.DOCS).setIncludeFolders(false).setMode(google.picker.DocsViewMode.LIST);
     if(view.setOwnedByMe)view.setOwnedByMe(false);
-    if(view.setQuery)view.setQuery('ZKM-');
+    if(view.setQuery)view.setQuery('ZKM-vault');
     new google.picker.PickerBuilder().setAppId(c.APP_ID).setOAuthToken(tok).setDeveloperKey(c.API_KEY).addView(view)
-      .enableFeature(google.picker.Feature.MULTISELECT_ENABLED).setLocale('ar').setTitle('اختر كل ملفات ZKM-')
+      .enableFeature(google.picker.Feature.MULTISELECT_ENABLED).setLocale('ar').setTitle('اختر الملف ZKM-vault.json')
       .setCallback(d=>{if(d.action===google.picker.Action.PICKED)res((d.docs||[]).map(x=>x.id));else if(d.action===google.picker.Action.CANCEL)res(null)})
       .build().setVisible(true);
   });
@@ -268,6 +286,7 @@ async function flush(){
 async function flushNow(){if(!V)return true;clearTimeout(V.timer);if(V.dirty.size||V.pdirty.size||V.busy){await flush()}return !(V.dirty.size||V.pdirty.size)}
 async function pushSection(sec){
   const fid=(V.files[sec]||{}).data;if(!fid)return;
+  await vFresh();
   const meta=await dMeta(fid);
   if(String(meta.version)!==String(V.ver[sec])){
     const remote=await decSec(sec,await dRead(fid));
@@ -289,7 +308,7 @@ async function loadPhotos(sec){
   return V.ploaded[sec];
 }
 async function pushPhotos(sec){
-  await loadPhotos(sec);const fid=V.files[sec].photos,meta=await dMeta(fid);
+  await loadPhotos(sec);await vFresh();const fid=V.files[sec].photos,meta=await dMeta(fid);
   if(String(meta.version)!==String(V.pver[sec])){
     const r=await decSec(sec,await dRead(fid));
     for(const [id,t] of Object.entries(r.tomb||{}))V.ptomb[sec][id]=Math.max(V.ptomb[sec][id]||0,t);
@@ -301,12 +320,16 @@ async function pushPhotos(sec){
 async function pollRemote(){
   if(!V||V.busy||V.dirty.size||V.pdirty.size||document.hidden)return;
   const dl=document.getElementById('dlg');if(dl&&dl.open)return;
-  let changed=false;
+  let changed=false,kd=null;
+  try{await vFresh();if(!V.isOwner){kd=await readDoc();V.keyDoc=kd}}catch(e){return}
   for(const sec of Object.keys(V.files)){
     if(!V.keys[sec]||!V.role[sec])continue;
     try{
+      if(kd){
+        if(!kd.grants[sec]){delete V.role[sec];delete V.keys[sec];if(sec!=='settings')S.items[sec]=[];changed=true;continue}
+        const r=kd.roles&&kd.roles[sec]==='edit'?'edit':'view';if(V.role[sec]!==r){V.role[sec]=r;changed=true}
+      }
       const m=await dMeta(V.files[sec].data);
-      if(!V.isOwner){const r=(m.capabilities&&m.capabilities.canEdit)?'edit':'view';if(V.role[sec]!==r){V.role[sec]=r;changed=true}}
       if(String(m.version)!==String(V.ver[sec])){applySection(sec,await decSec(sec,await dRead(V.files[sec].data)));V.ver[sec]=m.version;changed=true}
       if(V.files[sec].photos&&V.ploaded[sec]){const mp=await dMeta(V.files[sec].photos);if(String(mp.version)!==String(V.pver[sec])){delete V.ploaded[sec];await loadPhotos(sec);changed=true}}
     }catch(e){
@@ -319,11 +342,12 @@ async function openVault(){
   S=JSON.parse(JSON.stringify(DEF));
   V.role={};V.ver={};V.snapItems={};V.snapJSON={};V.tomb={};V.dirty=new Set();V.snapSet='';
   const missing=[];
+  await vFresh();
   for(const sec of SECS){
     const f=V.files[sec];if(!f||!V.keys[sec])continue;
     let m;
     try{m=await dMeta(f.data)}catch(e){if(e.status===404||e.status===403){missing.push(sec);continue}throw e}
-    V.role[sec]=V.isOwner?'owner':(m.capabilities&&m.capabilities.canEdit?'edit':'view');
+    V.role[sec]=V.isOwner?'owner':((V.keyDoc.roles||{})[sec]==='edit'?'edit':'view');
     applySection(sec,await decSec(sec,await dRead(f.data)));V.ver[sec]=m.version;
   }
   normS();V.missing=missing;
@@ -332,31 +356,53 @@ async function openVault(){
 
 /* ---------- إنشاء الخزنة (المالك) ---------- */
 async function createVault(pw){
-  const kp=await rsaGen(),keys={},files={};
+  const kp=await rsaGen(),keys={},files={},vf={};
   for(const sec of [...SECS,'users']){const raw=rnd(32);keys[sec]={kid:1,raw,key:await aesImport(raw,false)}}
   for(const sec of SECS){
-    files[sec]={};
+    files[sec]={data:'v:sec-'+sec};
     const first=sec==='settings'?{settings:DEF.settings}:{items:[],tomb:{}};
-    files[sec].data=(await dCreate('ZKM-sec-'+sec+'.json',await encSec(sec,first,keys[sec]))).id;
-    if(PSECS.includes(sec))files[sec].photos=(await dCreate('ZKM-pho-'+sec+'.json',await encSec(sec,{photos:{},tomb:{}},keys[sec]))).id;
+    vf['sec-'+sec]={t:await encSec(sec,first,keys[sec]),ver:1};
+    if(PSECS.includes(sec)){files[sec].photos='v:pho-'+sec;vf['pho-'+sec]={t:await encSec(sec,{photos:{},tomb:{}},keys[sec]),ver:1}}
   }
   const grants={};for(const k of Object.keys(keys))grants[k]={kid:1,wk:await rsaWrap(kp.pub,keys[k].raw)};
   const rc=mkCode(20);
   const reg=await enc(keys.users.key,JSON.stringify({users:[]}));
   const doc={app:'zkm',v:3,owner:true,email:G.email,uid:G.uid,pub:kp.pub,privWrap:await wrapSecret(pw,kp.pk8,'pw'),recWrap:await wrapSecret(rc,kp.pk8,'rec'),grants,files,reg};
-  G.keyFileId=(await dCreate('ZKM-keys-'+G.uid+'.json',JSON.stringify(doc))).id;
+  vf['keys-'+G.uid]={t:JSON.stringify(doc),ver:1};
+  G.vaultId=(await pCreate('ZKM-vault.json',JSON.stringify({app:'zkm-vault',v:1,f:vf}))).id;VC=null;
+  G.keyFileId='v:keys-'+G.uid;
   return rc;
+}
+/* ترحيل الخزنة القديمة (ملفات كثيرة) إلى ملف واحد — يُنفَّذ مرة واحدة عند فتح المالك */
+async function migrateVault(doc){
+  const vf={},nf={};
+  for(const sec of SECS){
+    const f=V.files[sec];if(!f)continue;
+    nf[sec]={data:'v:sec-'+sec};vf['sec-'+sec]={t:await pRead(f.data),ver:1};
+    if(f.photos){nf[sec].photos='v:pho-'+sec;vf['pho-'+sec]={t:await pRead(f.photos),ver:1}}
+  }
+  const reg=doc.reg?JSON.parse(await dec(V.keys.users.key,doc.reg)):{users:[]};
+  for(const u of reg.users){
+    let d;try{d=JSON.parse(await pRead(u.keyFileId))}catch(e){continue}
+    d.files={};d.roles={};
+    for(const sec of Object.keys(d.grants)){if(nf[sec])d.files[sec]=nf[sec];d.roles[sec]=(u.roles||{})[sec]==='edit'?'edit':'view'}
+    vf['keys-'+u.uid]={t:JSON.stringify(d),ver:1};u.keyFileId='v:keys-'+u.uid;
+  }
+  const d2=Object.assign({},doc,{files:nf,reg:await enc(V.keys.users.key,JSON.stringify(reg))});
+  vf['keys-'+G.uid]={t:JSON.stringify(d2),ver:1};
+  G.vaultId=(await pCreate('ZKM-vault.json',JSON.stringify({app:'zkm-vault',v:1,f:vf}))).id;VC=null;
+  for(const u of reg.users)await dShare(G.vaultId,u.email,'writer');
+  G.keyFileId='v:keys-'+G.uid;G.legacy=null;
 }
 
 /* ---------- إدارة المستخدمين (المالك) ---------- */
 const roleOf=r=>r==='edit'?'writer':'reader';
 async function saveReg(){V.keyDoc.reg=await enc(V.keys.users.key,JSON.stringify(V.reg));await dWrite(G.keyFileId,JSON.stringify(V.keyDoc))}
-async function shareSec(sec,email,role){for(const fid of [V.files[sec].data,V.files[sec].photos].filter(Boolean))await dShare(fid,email,roleOf(role))}
 async function buildUserDoc(email,uid,kp,inv,roles){
-  const grants={},files={};
-  for(const sec of SECS){const r=roles[sec];if(r==='view'||r==='edit'){grants[sec]={kid:V.keys[sec].kid,wk:await rsaWrap(kp.pub,V.keys[sec].raw)};files[sec]=V.files[sec]}}
+  const grants={},files={},rl={};
+  for(const sec of SECS){const r=roles[sec];if(r==='view'||r==='edit'){grants[sec]={kid:V.keys[sec].kid,wk:await rsaWrap(kp.pub,V.keys[sec].raw)};files[sec]=V.files[sec];rl[sec]=r}}
   if(!Object.keys(grants).length)throw new Error('NOROLES');
-  return {app:'zkm',v:3,owner:false,email,uid,pub:kp.pub,privWrap:await wrapSecret(inv,kp.pk8,'invite'),grants,files};
+  return {app:'zkm',v:3,owner:false,email,uid,pub:kp.pub,privWrap:await wrapSecret(inv,kp.pk8,'invite'),grants,files,roles:rl};
 }
 async function inviteUser(email,roles){
   await flushNow();
@@ -366,9 +412,9 @@ async function inviteUser(email,roles){
   const uid=await uidOf(email);
   if(V.reg.users.some(u=>u.uid===uid))throw new Error('EXISTS');
   const kp=await rsaGen(),inv=mkCode(12),doc=await buildUserDoc(email,uid,kp,inv,roles);
-  const kf=(await dCreate('ZKM-keys-'+uid+'.json',JSON.stringify(doc))).id;
-  await dShare(kf,email,'writer');
-  for(const sec of Object.keys(doc.grants))await shareSec(sec,email,roles[sec]);
+  const kf='v:keys-'+uid;
+  await dWrite(kf,JSON.stringify(doc));
+  await dShare(G.vaultId,email,'writer');
   V.reg.users.push({email,uid,keyFileId:kf,roles:Object.fromEntries(Object.keys(doc.grants).map(s=>[s,roles[s]])),created:Date.now()});
   await saveReg();
   return inv;
@@ -387,15 +433,12 @@ async function setRoles(uid,nr){
   const doc=JSON.parse(await dRead(u.keyFileId)),revoked=[];
   for(const sec of SECS){
     const o=u.roles[sec]||'none',n=nr[sec]||'none';if(o===n)continue;
-    const fids=[V.files[sec].data,V.files[sec].photos].filter(Boolean);
     if(o==='none'){
-      await shareSec(sec,u.email,n);
-      doc.grants[sec]={kid:V.keys[sec].kid,wk:await rsaWrap(doc.pub,V.keys[sec].raw)};doc.files[sec]=V.files[sec];
+      doc.grants[sec]={kid:V.keys[sec].kid,wk:await rsaWrap(doc.pub,V.keys[sec].raw)};doc.files[sec]=V.files[sec];doc.roles=doc.roles||{};doc.roles[sec]=n;
     }else if(n==='none'){
-      for(const fid of fids)for(const p of await permsFor(fid,u.email))await dPermDel(fid,p.id);
-      delete doc.grants[sec];delete doc.files[sec];revoked.push(sec);
+      delete doc.grants[sec];delete doc.files[sec];if(doc.roles)delete doc.roles[sec];revoked.push(sec);
     }else{
-      for(const fid of fids)for(const p of await permsFor(fid,u.email))await dPermSet(fid,p.id,roleOf(n));
+      doc.roles=doc.roles||{};doc.roles[sec]=n;
     }
   }
   await dWrite(u.keyFileId,JSON.stringify(doc));
@@ -406,7 +449,7 @@ async function setRoles(uid,nr){
 async function removeUser(uid){
   const u=V.reg.users.find(x=>x.uid===uid);if(!u)throw new Error('NOUSER');
   await setRoles(uid,{});
-  for(const p of await permsFor(u.keyFileId,u.email))await dPermDel(u.keyFileId,p.id);
+  for(const p of await permsFor(G.vaultId,u.email))await dPermDel(G.vaultId,p.id);
   await dDel(u.keyFileId);
   V.reg.users=V.reg.users.filter(x=>x.uid!==uid);await saveReg();
 }
@@ -790,7 +833,7 @@ function monthFlow(Y,M){
     if(n){const v=toBase(i.amount,i.cur)*n,t=i.itype||'أخرى';incT+=v;inc[t]=(inc[t]||0)+v}
   }
   for(const e of S.items.expense){
-    if((e.date||'').slice(0,7)===k){const v=toBase(e.amount,e.cur),c=e.cat||'أخرى';expT+=v;exp[c]=(exp[c]||0)+v}
+    if((e.date||'').slice(0,7)===k){const v=(+e.fx>0&&e.cur!==S.settings.base)?(+e.amount||0)*e.fx:toBase(e.amount,e.cur),c=e.cat||'أخرى';expT+=v;exp[c]=(exp[c]||0)+v}
   }
   for(const l of S.items.liability){
     const amt=+l.monthly;if(!(amt>0)||!l.nextDue)continue;
@@ -815,7 +858,9 @@ function incomeFields(it){
   if(!once)f.push({k:'end',l:'تاريخ التوقف (اختياري — اتركه فارغًا لو مستمر)',t:'date'});
   return f;
 }
-const expenseFields=()=>[{k:'date',l:'التاريخ',t:'date'},{k:'cat',l:'التصنيف',t:'sel',o:EXP_CATS,d:EXP_CATS[0]},{k:'amount',l:'المبلغ',t:'num'},{k:'cur',l:'العملة',t:'cur'},{k:'note',l:'ملاحظة (اختياري)',t:'text'}];
+const CUR_COMMON=['USD','EUR','SAR','AED','GBP','KWD','QAR','BHD','OMR','JOD','TRY','CHF','CAD'];
+const curList=()=>[...new Set([S.settings.base,...Object.keys(S.settings.rates),...CUR_COMMON])];
+const expenseFields=()=>[{k:'date',l:'التاريخ',t:'date'},{k:'cat',l:'التصنيف',t:'sel',o:EXP_CATS,d:EXP_CATS[0]},{k:'amount',l:'المبلغ',t:'num'},{k:'cur',l:'العملة (أي عملة: اكتب الرمز مثل USD)',t:'curx'},{k:'fx',l:'سعر الصرف لهذا المصروف إلى العملة الأساسية (اختياري — يتجاوز سعر الإعدادات)',t:'num'},{k:'note',l:'ملاحظة (اختياري)',t:'text'}];
 
 function incomeView(){
   const n=new Date(),Y=n.getFullYear(),M=n.getMonth();
@@ -838,7 +883,11 @@ function quickExpense(){
   if(!(amt>0))return alert('اكتب المبلغ');
   if(!date)return alert('اختر التاريخ');
   lastCat=cat;selMonth=date.slice(0,7);
-  S.items.expense.push({id:newId(),date,cat,amount:amt,cur:S.settings.base,note,name:cat,photos:[]});
+  const base=S.settings.base,ccy=(g('qe_cur').trim().toUpperCase()||base),fx=+g('qe_fx')||0;
+  if(ccy!==base&&!(fx>0)&&!rate(ccy))return alert('اكتب سعر صرف '+ccy+' إلى '+base+' (أو أضفه في الإعدادات)');
+  window.__lcur=ccy;window.__lfx=ccy===base?'':g('qe_fx');
+  const it={id:newId(),date,cat,amount:amt,cur:ccy,note,name:cat,photos:[]};if(ccy!==base&&fx>0)it.fx=fx;
+  S.items.expense.push(it);
   save();render();setTimeout(()=>{const e=document.getElementById('qe_amt');if(e)e.focus()},0);
 }
 function expenseView(){
@@ -854,7 +903,9 @@ function expenseView(){
   ${canE('expense')?`<div class="card" style="margin-bottom:12px"><form class="qgrid" onsubmit="event.preventDefault();quickExpense()">
    <div><label>التاريخ</label><input type="date" id="qe_date" value="${defDate}"></div>
    <div><label>التصنيف</label><select id="qe_cat">${EXP_CATS.map(c=>`<option ${c===lastCat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
-   <div><label>المبلغ (${b})</label><input type="number" step="any" min="0" id="qe_amt" inputmode="decimal"></div>
+   <div><label>المبلغ</label><input type="number" step="any" min="0" id="qe_amt" inputmode="decimal"></div>
+   <div><label>العملة</label><input id="qe_cur" list="curlist" dir="ltr" value="${esc(window.__lcur||S.settings.base)}"><datalist id="curlist">${curList().map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>
+   <div><label>سعر الصرف (اختياري)</label><input type="number" step="any" min="0" id="qe_fx" inputmode="decimal" placeholder="إلى ${b}" value="${esc(window.__lfx||'')}"></div>
    <div><label>ملاحظة (اختياري)</label><input id="qe_note"></div>
    <div><button class="btn" style="width:100%">+ إضافة</button></div></form></div>`:''}
   <div class="grid"><div class="card stat"><div class="l">إجمالي مصروفات الشهر</div><div class="v badc">${F(f.expT)} <small>${b}</small></div></div>
@@ -862,7 +913,7 @@ function expenseView(){
   <div class="card stat"><div class="l">متوسط الصرف اليومي</div><div class="v">${F(f.expT/Math.max(1,days))} <small>${b}</small></div></div>
   <div class="card stat"><div class="l">مقارنة بالشهر السابق</div><div class="v ${chg===null?'':chg>0?'badc':'good'}">${chg===null?'—':(chg>0?'▲ ':'▼ ')+Math.abs(chg).toFixed(0)+'%'}</div></div></div>
   ${cats.length?`<div class="card" style="margin-bottom:12px"><b>حسب التصنيف</b>${cats.map(([c,v])=>{const p=f.expT?v/f.expT*100:0;return `<div class="line"><span>${esc(c)}</span><span>${F(v)} <span class="tag">${p.toFixed(0)}%</span></span></div><div class="meter"><i style="width:${p}%"></i></div>`}).join('')}</div>`:''}
-  ${list.length?`<table><tr><th>التاريخ</th><th>التصنيف</th><th>ملاحظة</th><th>المبلغ</th><th>صور</th><th></th></tr>${list.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.cat)}</td><td>${esc(e.note||'')}</td><td>${F(e.amount)} ${esc(e.cur)}</td><td>${thumbs('expense',e)}</td><td style="white-space:nowrap">${canE('expense')?`<button class="btn sec sm" onclick="openForm('expense','${e.id}')">تعديل</button> <button class="btn del sm" onclick="delItem('expense','${e.id}')">حذف</button>`:''}</td></tr>`).join('')}</table>`:'<div class="card empty">لا توجد مصروفات في هذا الشهر. أضف أول مصروف من النموذج أعلاه.</div>'}`;
+  ${list.length?`<table><tr><th>التاريخ</th><th>التصنيف</th><th>ملاحظة</th><th>المبلغ</th><th>صور</th><th></th></tr>${list.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.cat)}</td><td>${esc(e.note||'')}</td><td>${F(e.amount)} ${esc(e.cur)}${(e.cur!==S.settings.base)?` <small style="color:var(--mut)">≈ ${F((+e.fx>0?e.amount*e.fx:toBase(e.amount,e.cur)))} ${esc(S.settings.base)}</small>`:''}</td><td>${thumbs('expense',e)}</td><td style="white-space:nowrap">${canE('expense')?`<button class="btn sec sm" onclick="openForm('expense','${e.id}')">تعديل</button> <button class="btn del sm" onclick="delItem('expense','${e.id}')">حذف</button>`:''}</td></tr>`).join('')}</table>`:'<div class="card empty">لا توجد مصروفات في هذا الشهر. أضف أول مصروف من النموذج أعلاه.</div>'}`;
 }
 function statsView(){
   const [Y,M]=ym(selMonth),f=monthFlow(Y,M),b=esc(S.settings.base);
@@ -904,6 +955,7 @@ function renderForm(){
     const oc=f.re?` onchange="formChange('${f.re}')"`:'';
     if(f.t==='bool')h+=`<label style="color:var(--ink)"><input type="checkbox" id="f_${f.k}" ${v?'checked':''}>${f.l}</label>`;
     else if(f.t==='sel')h+=`<label>${f.l}</label><select id="f_${f.k}"${oc}>${f.blank?'<option value="">— اختر —</option>':''}${f.o.map(o=>`<option ${String(o)===String(v)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    else if(f.t==='curx')h+=`<label>${f.l}</label><input id="f_${f.k}" list="curlist" dir="ltr" value="${esc(v||S.settings.base)}"><datalist id="curlist">${curList().map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
     else if(f.t==='cur')h+=`<label>${f.l}</label><select id="f_${f.k}">${cs.map(o=>`<option ${o===(v||S.settings.base)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
     else h+=`<label>${f.l}</label><input id="f_${f.k}" type="${f.t==='num'?'number':f.t==='date'?'date':'text'}" ${f.t==='num'?'step="any" min="0"':''} value="${esc(v)}">`;
   }
@@ -913,7 +965,7 @@ function renderForm(){
   const fr=document.getElementById('frm');fr.innerHTML=h;fr.oninput=updPrev;refreshPv();updPrev();
 }
 function readForm(){
-  for(const f of fieldsOf()){const e=document.getElementById('f_'+f.k);if(!e)continue;cur.it[f.k]=f.t==='bool'?e.checked:e.value}
+  for(const f of fieldsOf()){const e=document.getElementById('f_'+f.k);if(!e)continue;cur.it[f.k]=f.t==='bool'?e.checked:f.t==='curx'?(e.value.trim().toUpperCase()||S.settings.base):e.value}
 }
 function formChange(k){
   readForm();
@@ -1067,16 +1119,22 @@ async function googleLogin(){
     const r=await gfetch('https://www.googleapis.com/oauth2/v3/userinfo');if(!r.ok)throw new Error('NOEMAIL');
     const ui=await r.json();if(!ui.email)throw new Error('NOEMAIL');
     G.email=String(ui.email).toLowerCase();G.uid=await uidOf(G.email);
-    const fs=await dFind(`name='ZKM-keys-${G.uid}.json'`),f=fs.find(x=>x.ownedByMe)||fs[0];
-    G.keyFileId=f?f.id:null;
-    if(!G.keyFileId)return showJoin();
-    return showPw();
+    VC=null;G.vaultId=null;G.legacy=null;
+    const vs=await dFind(`name='ZKM-vault.json'`),vf=vs.find(x=>x.ownedByMe)||vs[0];
+    if(vf){
+      G.vaultId=vf.id;G.keyFileId='v:keys-'+G.uid;
+      try{await dMeta(G.keyFileId)}catch(e){if(e.status===404){G.keyFileId=null;return showJoin()}throw e}
+      return showPw();
+    }
+    const fs=await dFind(`name='ZKM-keys-${G.uid}.json'`),f=fs.find(x=>x.ownedByMe);
+    if(f){G.keyFileId=f.id;G.legacy=f.id;return showPw()}
+    return showJoin();
   }catch(e){busy(false);lerr(msgOf(e))}
 }
 function showJoin(){
   showLock(`<div class="note">الحساب: <b dir="ltr">${esc(G.email)}</b><br>لم نجد دعوة لهذا الحساب بعد.</div>
-  <p style="color:var(--mut)">لو دعاك مالك الخزنة: اضغط الزر ثم حدّد كل ملفات ZKM-… المشتركة معك (استخدم Ctrl+A أو Shift).</p>
-  <button class="btn" id="lbtn" onclick="doPick()">📂 اختيار الملفات المشتركة من Drive</button>${errBox}
+  <p style="color:var(--mut)">لو دعاك مالك الخزنة: اضغط الزر ثم اختر ملفًا واحدًا فقط اسمه <b dir="ltr">ZKM-vault.json</b> المشترك معك.</p>
+  <button class="btn" id="lbtn" onclick="doPick()">📂 اختيار ملف الخزنة ZKM-vault.json من Drive</button>${errBox}
   <button class="lnk" onclick="showCreate()">لا توجد دعوة — أنشئ خزنة جديدة (أنا المالك)</button>
   <button class="lnk" onclick="signOut()">تغيير الحساب</button>`);
 }
@@ -1084,9 +1142,11 @@ async function doPick(){
   busy(true,'جارٍ فتح Google Drive...');
   try{
     const ids=await pickShared();if(ids===null){busy(false);return}
-    const fs=await dFind(`name='ZKM-keys-${G.uid}.json'`),f=fs.find(x=>x.ownedByMe)||fs[0];
-    if(!f){busy(false);return lerr('لم نجد ملف دعوتك بين الملفات المختارة. تأكد أن المالك دعا هذا البريد بالضبط وحدّد كل ملفات ZKM.')}
-    G.keyFileId=f.id;showPw();
+    const fs=await dFind(`name='ZKM-vault.json'`),f=fs.find(x=>x.ownedByMe)||fs[0];
+    if(!f){busy(false);return lerr('لم نجد ملف ZKM-vault.json بين الملفات المختارة. اختره من «تم مشاركته معي».')}
+    G.vaultId=f.id;VC=null;G.keyFileId='v:keys-'+G.uid;
+    try{await dMeta(G.keyFileId)}catch(e){busy(false);G.keyFileId=null;return lerr(e.status===404?'هذا الملف لا يحتوي دعوة لحسابك. تأكد أن المالك دعا هذا البريد بالضبط.':msgOf(e))}
+    showPw();
   }catch(e){busy(false);lerr(msgOf(e))}
 }
 function showCreate(){
@@ -1163,10 +1223,11 @@ async function doRecover(){
   }catch(e){busy(false);lerr(msgOf(e))}
 }
 async function finishUnlock(pw){
-  const doc=await readDoc();let pk8;
+  let doc=await readDoc();let pk8;
   try{pk8=await unwrapSecret(pw,doc.privWrap)}catch(e){busy(false);lerr('كلمة المرور غير صحيحة');return}
   V=newV(doc,await rsaPriv(pk8));
   V.keys=await loadGrants(doc);
+  if(G.legacy){await migrateVault(doc);doc=await readDoc();V.keyDoc=doc;V.files=doc.files||{}}
   await openVault();
   if(V.isOwner&&V.keys.users&&doc.reg)V.reg=JSON.parse(await dec(V.keys.users.key,doc.reg));
   V.poll=setInterval(pollRemote,60000);
@@ -1177,7 +1238,7 @@ async function repick(){
   try{
     await flushNow();
     const ids=await pickShared();if(ids===null)return;
-    await openVault();render();
+    VC=null;await openVault();render();
   }catch(e){alert(msgOf(e))}
 }
 async function lock(keep){
@@ -1188,7 +1249,7 @@ async function lock(keep){
     clearInterval(V.poll);clearTimeout(V.timer);clearTimeout(idleT);
   }
   for(const id of ['dlg','vw','pwd','adm']){const d=document.getElementById(id);try{if(d&&d.open)d.close()}catch(e){}}
-  V=null;S=null;cur={c:null,id:null,it:{},photos:[],newImgs:{},removed:[]};
+  VC=null;V=null;S=null;cur={c:null,id:null,it:{},photos:[],newImgs:{},removed:[]};
   document.getElementById('main').innerHTML='';document.body.classList.add('locked');setSync('');
   if(keep&&G&&G.keyFileId)showPw();else showStart();
   return true;
